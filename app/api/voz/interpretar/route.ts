@@ -33,6 +33,7 @@ GLOSSÁRIO
 - "E-max", "emax", "cerâmica pura", "dissilicato de lítio" = Dissilicato. "Zirconia", "zirc", "zircônia monolítica" = Zircônia. "PMMA", "provisório", "temporária" = Resina provisória. "Nanocerâmica" = Resina híbrida.
 - "Lente", "lente de contato", "laminado" = Faceta. "Ponte"/"prótese fixa de 3 elementos" = coroas nos pilares + pôntico no meio (ex.: ponte do 14 ao 16 = Coroa no 14 e 16, Pôntico no 15).
 - "Protocolo", "híbrida sobre implantes", "All-on-4" = Protocolo (por arcada). "Barra", "IBAR" = só no Design CAD.
+- "Prótese total", "dentadura", "PT" = Prótese total digital (por arcada; pede a cor dos dentes).
 - "Placa", "placa de bruxismo", "miorrelaxante" = Placa miorelaxante (por arcada).
 - "Encerar", "enceramento", "wax-up" = Enceramento diagnóstico (só dentes; não tem material).
 - "Ajuste de cor", "maquiagem", "caracterização" = Ajuste de cor (só dentes).
