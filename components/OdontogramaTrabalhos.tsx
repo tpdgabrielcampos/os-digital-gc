@@ -18,6 +18,7 @@ export const COR_CATEGORIA: Record<string, string> = {
   "Ajuste de cor": "border-orange-700 bg-orange-500 text-white",
   "Enceramento diagnóstico": "border-amber-600 bg-amber-400 text-amber-950",
   Protocolo: "border-violet-700 bg-violet-500 text-white",
+  "Prótese total digital": "border-pink-700 bg-pink-400 text-white",
   "Planejamento de implante": "border-emerald-700 bg-emerald-500 text-white",
   "Placa miorelaxante": "border-rose-700 bg-rose-500 text-white",
   "Impressão de modelo": "border-slate-600 bg-slate-500 text-white",
@@ -41,7 +42,7 @@ function expandirArcadas(dentes: string[]): string[] {
 }
 
 // Protocolo (produção) e Protocolo do Design CAD marcam a arcada inteira.
-const ehProtocolo = (c?: string[]) => c?.[0] === "Protocolo" || (c?.[0] === "Design CAD" && c?.[1] === "Protocolo");
+const ehProtocolo = (c?: string[]) => c?.[0] === "Protocolo" || c?.[0] === "Prótese total digital" || (c?.[0] === "Design CAD" && c?.[1] === "Protocolo");
 
 const ehArcadaInteira = (dentes: string[], arcada: string[]) => arcada.every((d) => dentes.includes(d));
 function tituloJanela(dentes: string[], tr: (s: string) => string) {
