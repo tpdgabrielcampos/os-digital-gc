@@ -253,6 +253,7 @@ export const DICIONARIO: Record<string, [string, string]> = {
   "Ajuste de cor": ["Ajuste de color", "Shade adjustment"],
   "Enceramento diagnóstico": ["Encerado diagnóstico", "Diagnostic wax-up"],
   "Protocolo": ["Protocolo (híbrida sobre implantes)", "Full-arch implant bridge"],
+  "Prótese total digital": ["Prótesis total digital", "Digital complete denture"],
   "Provisório": ["Provisional", "Provisional"],
   "Definitivo resina": ["Definitivo en resina", "Final – resin"],
   "Definitivo zircônia": ["Definitivo en zirconia", "Final – zirconia"],
