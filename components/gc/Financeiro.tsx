@@ -760,6 +760,9 @@ function DetalheCliente({
                     <span className="block text-xs text-zinc-500">vence {dataCurta(l.vencimento)}{l.observacoes ? ` · ${l.observacoes}` : ""}</span>
                   </span>
                   <span className="font-semibold text-emerald-300">{brl(l.valor)}</span>
+                  <a href={`/dashboard/financeiro/relatorio/${l.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-sky-300 hover:underline" title="Relatório com paciente e trabalho de cada OS (imprimir/PDF/WhatsApp)">
+                    📄 Relatório
+                  </a>
                   <button
                     className={`rounded-md px-2 py-0.5 text-xs font-semibold ${COR_SIT[s]}`}
                     onClick={() => executar({ acao: "pagar", id: l.id, pago_em: l.pago_em ? null : hoje() }, l.pago_em ? "Voltou para em aberto." : "Recebimento registrado.")}
