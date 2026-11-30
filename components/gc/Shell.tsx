@@ -17,6 +17,7 @@ export const MENU_LAB: ItemMenu[] = [
   { href: "/dashboard/lancar", rotulo: "Lançar OS", icone: I.mais },
   { href: "/dashboard/dentistas", rotulo: "Dentistas", icone: I.pessoas },
   { href: "/dashboard/financeiro", rotulo: "Financeiro", icone: I.cartao },
+  { href: "/dashboard/estoque", rotulo: "Estoque", icone: I.caixa },
   { href: "/dashboard/precos", rotulo: "Tabelas de preço", icone: I.etiqueta },
   { href: "/dashboard/voz", rotulo: "Assistente de voz", icone: I.microfone },
 ];
