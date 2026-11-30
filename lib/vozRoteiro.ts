@@ -37,6 +37,7 @@ const CONCEITOS: Conceito[] = [
   { re: /ajuste de cor|ajustar (a )?cor|maquiagem|caracteriza\w*/, nos: ["Ajuste de cor"], apaga: true },
   { re: /encera\w*|\bwax\w*/, nos: ["Enceramento diagnostico"], apaga: true },
   { re: /protocolo/, nos: ["Protocolo"] },
+  { re: /protese total|proteses totais|dentaduras?|\bpt\b/, nos: ["Protese total digital"], apaga: true },
   { re: /placa|miorr?elax\w*|mio relax\w*/, nos: ["Placa miorelaxante"] },
   { re: /smile|sorriso|\bdsd\b/, nos: ["Smile design"] },
   { re: /\b(so|somente|apenas)( o| a)? (desenho|design|cad|projeto|modelagem)\b|design cad|\bdesign\b|\bdesenho\b/, nos: ["Design CAD"] },
@@ -400,7 +401,7 @@ export function nomePaciente(fala: string) {
 /** Trabalho pede cor? (próteses, protocolo e ajuste de cor) */
 export function trabalhoPedeCor(servico: string) {
   const a = servico.split(SEPARADOR)[0];
-  return a === "PSI" || a === "PSD" || a === "Protocolo" || a === "Ajuste de cor";
+  return a === "Prótese total digital" || a === "PSI" || a === "PSD" || a === "Protocolo" || a === "Ajuste de cor";
 }
 
 export const ehRetrabalho = (fala: string) => /retrabalho|refazer|refacao|repeti(r|cao)/.test(norm(fala));
