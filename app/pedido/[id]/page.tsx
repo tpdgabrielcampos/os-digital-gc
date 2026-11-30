@@ -6,6 +6,7 @@ import AdminShell from "@/components/gc/AdminShell";
 import { PageHeader, Panel } from "@/components/gc/ui";
 import PainelControle from "@/components/PainelControle";
 import BaixarTodos from "@/components/gc/BaixarTodos";
+import { nomeItem } from "@/lib/estoque";
 import { PONTO_STATUS, brl, dataBR, dataHoraBR, numeroOS, tamanhoLegivel, type PedidoArquivo } from "@/lib/gc";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,12 @@ export default async function PedidoDetalhePage({ params, searchParams }: { para
   );
 
   const trabalhos = pedido.tipo_trabalho.split(" + ");
+  // Componentes do estoque usados nesta OS (se a tabela existir).
+  const { data: usados } = await supabaseAdmin
+    .from("estoque_movimentos")
+    .select("id, quantidade, criado_em, estoque_itens(tipo, marca, conexao, plataforma, altura, dentista_id)")
+    .eq("pedido_id", pedido.id)
+    .eq("tipo", "saida");
   const paraZip = arquivos.filter((a): a is typeof a & { link: string } => !!a.link).map((a) => ({ nome: a.nome, link: a.link }));
   const nomeZip = `${numeroOS(pedido.numero)} - ${pedido.paciente_nome}`.replace(/[\\/:*?"<>|]+/g, " ").trim() + ".zip";
 
@@ -132,6 +139,22 @@ export default async function PedidoDetalhePage({ params, searchParams }: { para
 
         <div className="flex flex-col gap-6">
           <PainelControle pedidoId={pedido.id} statusAtual={pedido.status} notasIniciais={pedido.notas_internas} prazoInicial={pedido.prazo_desejado} urgente={!!(pedido as { urgente?: boolean }).urgente || /URGENTE/.test(pedido.observacoes ?? "")} aguardandoInicial={!!(pedido as { aguardando_arquivos?: boolean }).aguardando_arquivos} />
+          {(usados ?? []).length > 0 && (
+            <Panel eyebrow="Estoque" title="Componentes usados">
+              <ul className="flex flex-col gap-2 text-sm">
+                {(usados ?? []).map((u) => {
+                  const it = (Array.isArray(u.estoque_itens) ? u.estoque_itens[0] : u.estoque_itens) as { tipo: string; marca: string; conexao: string; plataforma: string; altura: string; dentista_id: string | null } | null;
+                  return (
+                    <li key={u.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] px-3 py-2">
+                      <span className="font-bold text-white">{u.quantidade}×</span>
+                      <span className="min-w-0 flex-1 text-zinc-200">{it ? nomeItem(it) : "Componente excluído"}</span>
+                      <span className="text-xs text-zinc-500">{it?.dentista_id ? "do dentista" : "do lab"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
+          )}
           <Panel eyebrow="Contato" title="Dentista">
             <dl className="flex flex-col gap-3 text-sm">
               <Item rotulo="Nome" valor={pedido.dentista_nome} />
