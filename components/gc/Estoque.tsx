@@ -99,7 +99,22 @@ export default function Estoque({
   }>(null);
   const [salvando, setSalvando] = useState(false);
 
+  // App no celular: botão "Foto" da barra de baixo.
+  const [pedirFoto, setPedirFoto] = useState(false);
+  useEffect(() => {
+    const abrir = () => inputFoto.current?.click();
+    window.addEventListener("gc-foto-estoque", abrir);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("foto") === "1") {
+      setPedirFoto(true);
+      url.searchParams.delete("foto");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
+    return () => window.removeEventListener("gc-foto-estoque", abrir);
+  }, []);
+
   async function lerFoto(f: File | undefined) {
+    setPedirFoto(false);
     if (!f) return;
     setAviso(null);
     const previa = URL.createObjectURL(f);
@@ -257,6 +272,18 @@ export default function Estoque({
 
   return (
     <>
+      {pedirFoto && !entrada && (
+        <button
+          type="button"
+          onClick={() => inputFoto.current?.click()}
+          className="gc-barra flex flex-col items-center gap-2 rounded-2xl px-6 py-10 text-white shadow-lg shadow-pink-500/20"
+        >
+          <span className="text-5xl">📷</span>
+          <span className="text-lg font-bold">Toque para tirar a foto</span>
+          <span className="text-sm text-white/80">Fotografe as embalagens com as etiquetas visíveis</span>
+        </button>
+      )}
+
       <PageHeader
         eyebrow="Estoque"
         title="Componentes"
