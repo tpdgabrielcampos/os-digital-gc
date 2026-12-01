@@ -32,6 +32,8 @@ export interface DentistaFin {
   whatsapp: string | null;
   forma_cobranca: "mensal" | "por_os";
   dia_vencimento: number;
+  /** Tabela de preço ligada ao dentista (nome), se houver. */
+  tabela?: string | null;
 }
 
 /** OS entregue (para faturar) ou já cobrada. */
@@ -47,6 +49,8 @@ export interface OSFin {
   valor_estimado: number | null;
   valor_final: number | null;
   cobranca_id: string | null;
+  /** Valor recalculado pela tabela ATUAL do dentista (só OS ainda não cobradas; null = não deu para calcular tudo). */
+  valor_tabela?: number | null;
 }
 
 export interface ConfigFiscal {
@@ -81,7 +85,9 @@ export const CATEGORIAS_SAIDA = [
 ];
 export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de crédito", "Cartão de débito", "Boleto", "Transferência"];
 
-export const valorOS = (o: OSFin) => Number(o.valor_final ?? o.valor_estimado ?? 0);
+// Já cobrada: o valor cobrado. Ainda não: o preço da tabela atual do dentista (se der para calcular),
+// senão o valor estimado no dia em que a OS foi criada.
+export const valorOS = (o: OSFin) => Number(o.valor_final ?? o.valor_tabela ?? o.valor_estimado ?? 0);
 
 // ---------- datas ----------
 export const isoLocal = (d: Date) =>
