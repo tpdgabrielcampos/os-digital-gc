@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Shell, { MENU_LAB } from "@/components/gc/Shell";
 import LogoutButton from "@/components/LogoutButton";
 import { I } from "@/components/gc/ui";
+import BarraCelular from "@/components/gc/BarraCelular";
 
 // Moldura das telas do laboratório (painel do Gabriel).
 export default function AdminShell({
@@ -24,6 +25,7 @@ export default function AdminShell({
       usuario="Gabriel"
       papel="Laboratório"
       sair={<LogoutButton />}
+      barraCelular={<BarraCelular />}
       rodape={
         <a
           href="https://drive.google.com/drive/search?q=%22OS%20digital%20GC%20%E2%80%94%20Arquivos%22"
