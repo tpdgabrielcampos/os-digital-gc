@@ -90,6 +90,8 @@ export async function POST(req: NextRequest) {
         if (!l?.grupo) q = q.eq("id", b.id);
         else q = q.eq("grupo", l.grupo).gte("competencia", l.competencia).is("pago_em", null);
       } else q = q.eq("id", b.id);
+      // As OS dessa cobrança voltam para "a faturar" sem o valor que tinha sido cobrado.
+      await supabaseAdmin.from("pedidos").update({ valor_final: null }).eq("cobranca_id", b.id);
       const { error } = await q;
       if (error) return erro(error.message, 500);
       return NextResponse.json({ ok: true });
