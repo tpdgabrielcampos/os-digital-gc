@@ -56,6 +56,12 @@ function OSDentista({ id }: { id: string }) {
   const [ocupado, setOcupado] = useState<null | "arquivos" | "complemento" | "concluir">(null);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const inputArquivo = useRef<HTMLInputElement>(null);
+  const [editada, setEditada] = useState(false);
+  useEffect(() => {
+    try {
+      setEditada(new URLSearchParams(window.location.search).get("editada") === "1");
+    } catch {}
+  }, []);
 
   const carregar = useCallback(async () => {
     const { data } = await supabaseBrowser
@@ -160,8 +166,17 @@ function OSDentista({ id }: { id: string }) {
         eyebrow={numeroOS(os.numero)}
         title={os.paciente_nome}
         subtitle={tt(os.tipo_trabalho)}
-        actions={<Botao variante="secundario" href="/portal">{tr("Minhas OS")}</Botao>}
+        actions={
+          <>
+            {os.status === "recebido" && <Botao href={`/portal/os/${os.id}/editar`}>✏️ {tr("Editar OS")}</Botao>}
+            <Botao variante="secundario" href="/portal">{tr("Minhas OS")}</Botao>
+          </>
+        }
       />
+      {editada && <p className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">✓ {tr("Alterações salvas.")}</p>}
+      {os.status === "recebido" && (
+        <p className="text-sm text-zinc-400">{tr("Você pode editar esta OS até o laboratório começar o desenho.")}</p>
+      )}
 
       {editavel ? (
         <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 text-sm text-amber-100">
