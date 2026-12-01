@@ -199,7 +199,7 @@ export default function Financeiro(p: Props) {
       )}
 
       {aviso && (
-        <div className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-3 text-sm shadow-xl ${aviso.ok ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>{aviso.texto}</div>
+        <div className={`fixed bottom-24 lg:bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl px-4 py-3 text-sm shadow-xl ${aviso.ok ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"}`}>{aviso.texto}</div>
       )}
     </div>
   );
