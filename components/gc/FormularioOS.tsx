@@ -105,7 +105,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
   const editando = !!edicao;
   const { idioma, tr, ts, ta } = useT();
   // O preenchimento por voz entende português; nos outros idiomas fica escondido.
-  const vozDisponivel = !lab && idioma === "pt";
+  const vozDisponivel = !lab && !editando && idioma === "pt";
   const [paciente, setPaciente] = useState(edicao?.paciente ?? "");
   const [prazo, setPrazo] = useState(edicao?.prazo ?? "");
   const [urgente, setUrgente] = useState(edicao?.urgente ?? false);
@@ -203,7 +203,9 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
   const diasMinimos = grupos.length ? Math.max(...grupos.map((g) => prazoMinimoDias(g.caminho))) : 0;
   const prazoMinimo = dataDaquiA(diasMinimos);
   // Urgência: sem data obrigatória — o prazo é combinado com o laboratório pelo WhatsApp.
-  const prazoCurto = !editando && !urgente && !!prazo && grupos.length > 0 && prazo < prazoMinimo;
+  // Edição pelo laboratório: qualquer data. Edição pelo dentista: o prazo mínimo vale se ele mudar a data.
+  const confereprazo = !editando || (!lab && prazo !== edicao?.prazo);
+  const prazoCurto = confereprazo && !urgente && !!prazo && grupos.length > 0 && prazo < prazoMinimo;
   const temPrecos = Object.keys(precos).length > 0;
 
   function adicionarArquivos(lista: FileList | null) {
@@ -352,10 +354,9 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
         return g.chave + dentes + (retrabalho[g.chave] ? " (Retrabalho)" : "");
       });
       const materiais = Array.from(new Set(grupos.map((g) => materialDoCaminho(g.caminho)).filter((m): m is string => !!m)));
-      await apiLancar({
-        acao: "editar",
-        pedidoId: ed.pedidoId,
-        dados: {
+      const salvar = (dados: Record<string, unknown>) =>
+        lab ? apiLancar({ acao: "editar", pedidoId: ed.pedidoId, dados }) : acaoOS(ed.pedidoId, token, { acao: "editar", dados });
+      await salvar({
           paciente_nome: paciente.trim(),
           tipo_trabalho: trabalhos.join(SEPARADOR_TRABALHOS),
           dentes: ORDEM_DENTES.filter((d) => marcacoes[d]),
@@ -367,12 +368,11 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
           ...(temPrecos ? { valor_estimado: orc.total } : {}),
           urgente,
           aguardando_arquivos: arquivosDepois,
-        },
       });
       let falhas = 0;
       for (const a of arquivos.filter((x) => x.estado !== "erro" && x.estado !== "enviado")) {
         marcarArq(a.id, { estado: "enviando" });
-        const r = await enviarArquivoLab(a.file, ed.pedidoId);
+        const r = lab ? await enviarArquivoLab(a.file, ed.pedidoId) : await enviarArquivoOS({ file: a.file, dentistaId: dentista.id, pedidoId: ed.pedidoId, token });
         if (r.ok) marcarArq(a.id, { estado: "enviado" });
         else {
           falhas++;
@@ -380,13 +380,13 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
         }
       }
       if (falhas) {
-        setErro(`Alterações salvas, mas ${falhas} arquivo(s) não subiram. Tente de novo.`);
+        setErro(tr("Alterações salvas, mas {n} arquivo(s) não subiram. Tente de novo.", { n: falhas }));
         setEstado("editando");
         return;
       }
-      window.location.href = `/pedido/${ed.pedidoId}?editada=1`;
+      window.location.href = lab ? `/pedido/${ed.pedidoId}?editada=1` : `/portal/os/${ed.pedidoId}?editada=1`;
     } catch (err) {
-      setErro(`Não consegui salvar. Detalhe: ${mensagemDeErro(err)}`);
+      setErro(tr("Não consegui salvar. Detalhe: {d}", { d: mensagemDeErro(err) }));
       setEstado("editando");
     }
   }
@@ -474,10 +474,12 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
     )}
     <form onSubmit={enviar} className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={edicao ? `Editar ${numeroOS(edicao.numero)}` : lab ? "Lançar OS pelo laboratório" : tr("Nova ordem de serviço")}
+        eyebrow={edicao ? `${tr("Editar")} ${numeroOS(edicao.numero)}` : lab ? "Lançar OS pelo laboratório" : tr("Nova ordem de serviço")}
         title={edicao ? edicao.paciente || "OS" : lab ? `OS para ${dentista.nome || "o dentista"}` : tr("Enviar um caso")}
         subtitle={
-          edicao
+          edicao && !lab
+            ? tr("Mude o que precisar e salve. Depois que o laboratório começar o desenho, a OS não pode mais ser editada por aqui.")
+            : edicao
             ? `OS de ${dentista.nome || "dentista"}${dentista.clinica ? ` (${dentista.clinica})` : ""}. Mude o que precisar e salve; arquivos novos são somados aos que já estão na OS.`
             : lab
             ? `A OS fica no nome dele${dentista.clinica ? ` (${dentista.clinica})` : ""} e aparece em “Minhas OS” no portal. Valores pela tabela dele.`
@@ -485,7 +487,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
         }
         actions={
           edicao ? (
-            <Link href={`/pedido/${edicao.pedidoId}`} className="gc-btn gc-btn-secundario">Cancelar</Link>
+            <Link href={lab ? `/pedido/${edicao.pedidoId}` : `/portal/os/${edicao.pedidoId}`} className="gc-btn gc-btn-secundario">{tr("Cancelar")}</Link>
           ) : lab ? (
             <Botao variante="secundario" onClick={onTrocarDentista} disabled={enviando}>Trocar dentista</Botao>
           ) : !vozDisponivel ? undefined : (
@@ -529,7 +531,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
                 <span className={`text-xs ${prazoCurto ? "text-rose-300" : "text-zinc-500"}`}>
                   {urgente
                     ? tr("Urgência: a data será combinada com o laboratório pelo WhatsApp.")
-                    : editando
+                    : editando && lab
                     ? "Edição pelo laboratório: pode escolher qualquer data."
                     : grupos.length
                     ? tr("Entrega a partir de {data} (prazo mínimo de {n} {dias} para este caso)", { data: dataBRCurta(prazoMinimo), n: diasMinimos, dias: tr(diasMinimos > 1 ? "dias corridos" : "dia") })
@@ -697,8 +699,8 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
             </p>
             {erro && <p className="mt-4 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{erro}</p>}
             <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Botao type="submit" disabled={enviando}>{enviando ? (editando ? "Salvando…" : tr("Enviando…")) : editando ? "Salvar alterações" : lab ? "Lançar ordem de serviço" : tr("Enviar ordem de serviço")}</Botao>
-              <Link href={edicao ? `/pedido/${edicao.pedidoId}` : lab ? "/dashboard" : "/portal"} className="text-sm text-zinc-400 hover:text-white">{tr("Cancelar")}</Link>
+              <Botao type="submit" disabled={enviando}>{enviando ? (editando ? tr("Salvando…") : tr("Enviando…")) : editando ? tr("Salvar alterações") : lab ? "Lançar ordem de serviço" : tr("Enviar ordem de serviço")}</Botao>
+              <Link href={edicao ? (lab ? `/pedido/${edicao.pedidoId}` : `/portal/os/${edicao.pedidoId}`) : lab ? "/dashboard" : "/portal"} className="text-sm text-zinc-400 hover:text-white">{tr("Cancelar")}</Link>
             </div>
           </Panel>
         </div>
