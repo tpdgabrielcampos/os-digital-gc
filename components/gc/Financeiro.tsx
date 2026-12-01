@@ -675,6 +675,13 @@ function DetalheCliente({
   return (
     <div className="flex flex-col gap-6">
       <Panel eyebrow="Cliente" title={d.nome} badge={d.clinica ?? undefined}>
+        <p className={`mb-3 text-sm ${d.tabela ? "text-zinc-400" : "text-amber-300"}`}>
+          {d.tabela ? (
+            <>Tabela de preço: <strong className="text-white">{d.tabela}</strong> — as OS a faturar usam os valores atuais dessa tabela.</>
+          ) : (
+            <>Sem tabela de preço ligada. Ligue uma em <a href="/dashboard/dentistas" className="underline">Dentistas</a> para os valores saírem certos.</>
+          )}
+        </p>
         <div className="flex flex-wrap items-end gap-3">
           <Sel rotulo="Forma de cobrança" valor={forma} mudar={(v) => setForma(v as DentistaFin["forma_cobranca"])} opcoes={[["mensal", "Fechamento mensal"], ["por_os", "Por OS"]]} />
           <label className="flex flex-col gap-1 text-xs text-zinc-400">
@@ -703,6 +710,11 @@ function DetalheCliente({
                   <span className="min-w-0 flex-1">
                     <span className="font-medium text-white">{numeroOS(o.numero)} · {o.paciente_nome}</span>
                     <span className="block truncate text-xs text-zinc-500">entregue {dataCurta(o.entregue_em)} · {o.tipo_trabalho}</span>
+                    {o.valor_tabela == null ? (
+                      <span className="block text-xs text-amber-300">sem preço na tabela para algum trabalho — usando o valor estimado na criação da OS</span>
+                    ) : o.valor_estimado != null && Math.abs(o.valor_tabela - o.valor_estimado) > 0.009 ? (
+                      <span className="block text-xs text-sky-300">valor pela tabela atual (na criação da OS: {brl(o.valor_estimado)})</span>
+                    ) : null}
                   </span>
                   <span className="text-xs text-zinc-500">R$</span>
                   <input className="gc-input !w-28 !py-1.5 text-right" value={valores[o.id] ?? ""} onChange={(e) => setValores((v) => ({ ...v, [o.id]: e.target.value }))} />
