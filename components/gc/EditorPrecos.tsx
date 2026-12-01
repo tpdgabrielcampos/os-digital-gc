@@ -216,7 +216,7 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
             ))}
           </div>
 
-          <div className="sticky bottom-4 mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-black/80 p-4 backdrop-blur">
+          <div className="sticky bottom-24 lg:bottom-4 mt-6 flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-black/80 p-4 backdrop-blur">
             <Botao onClick={salvar} disabled={salvando || alterados.length === 0 || invalidos.length > 0}>
               {salvando ? "Salvando…" : alterados.length ? `Salvar ${alterados.length} alteração(ões)` : "Nada para salvar"}
             </Botao>
