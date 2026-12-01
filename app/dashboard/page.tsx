@@ -169,7 +169,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
         </div>
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr] [&>*]:min-w-0">
         <Panel eyebrow="Produção" title="Últimas OS recebidas" badge={`${abertos.length} abertas`}>
           {todos.length === 0 ? (
             <Vazio>Nenhuma OS ainda.</Vazio>
