@@ -6,6 +6,7 @@ import AdminShell from "@/components/gc/AdminShell";
 import { PageHeader, Panel } from "@/components/gc/ui";
 import PainelControle from "@/components/PainelControle";
 import BaixarTodos from "@/components/gc/BaixarTodos";
+import BotaoExcluirPedido from "@/components/BotaoExcluirPedido";
 import { nomeItem } from "@/lib/estoque";
 import { PONTO_STATUS, brl, dataBR, dataHoraBR, numeroOS, tamanhoLegivel, type PedidoArquivo } from "@/lib/gc";
 
@@ -61,9 +62,18 @@ export default async function PedidoDetalhePage({ params, searchParams }: { para
       <PageHeader
         eyebrow={numeroOS(pedido.numero)}
         actions={
-          <Link href={`/pedido/${pedido.id}/editar`} className="gc-btn gc-btn-principal">
-            ✏️ Editar OS
-          </Link>
+          <span className="flex flex-wrap items-center gap-2">
+            <Link href={`/pedido/${pedido.id}/editar`} className="gc-btn gc-btn-principal">
+              ✏️ Editar OS
+            </Link>
+            <BotaoExcluirPedido
+              pedidoId={pedido.id}
+              pacienteNome={pedido.paciente_nome}
+              texto="🗑️ Excluir OS"
+              depois="/dashboard/ordens"
+              aviso={(pedido as { cobranca_id?: string | null }).cobranca_id ? "Atenção: esta OS já entrou numa cobrança do Financeiro. O valor da cobrança não muda sozinho — confira lá depois." : undefined}
+            />
+          </span>
         }
         title={pedido.paciente_nome}
         subtitle={
