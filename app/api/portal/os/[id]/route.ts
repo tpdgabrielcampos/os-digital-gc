@@ -39,7 +39,34 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const editavel = !!p.aguardando_arquivos && EDITAVEIS.includes(p.status);
   let atualizacao: Record<string, unknown> | null = null;
 
-  if (acao === "pendente") {
+  if (acao === "editar") {
+    // Edição completa pelo dentista: só enquanto o laboratório ainda não começou (etapa "Recebido").
+    if (p.status !== "recebido") {
+      return NextResponse.json(
+        { ok: false, erro: "O laboratório já começou este caso. Para mudar algo, fale com o laboratório." },
+        { status: 409 }
+      );
+    }
+    const d = (body?.dados ?? {}) as Record<string, unknown>;
+    const txt = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : null);
+    const paciente = txt(d.paciente_nome, 200);
+    const tipo = txt(d.tipo_trabalho, 2000);
+    if (!paciente || !tipo) return NextResponse.json({ ok: false, erro: "Preencha o paciente e o trabalho." }, { status: 400 });
+    const data = typeof d.prazo_desejado === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.prazo_desejado) ? d.prazo_desejado : null;
+    atualizacao = {
+      paciente_nome: paciente,
+      tipo_trabalho: tipo,
+      dentes: Array.isArray(d.dentes) ? d.dentes.map(String).slice(0, 32) : [],
+      material: txt(d.material, 200) || null,
+      cor_restauracao: txt(d.cor_restauracao, 60) || null,
+      prazo_desejado: d.urgente ? null : data,
+      observacoes: txt(d.observacoes, 4000) || null,
+      urgente: !!d.urgente,
+      aguardando_arquivos: !!d.aguardando_arquivos,
+      atualizado_pelo_dentista_em: agora,
+      ...(typeof d.valor_estimado === "number" && Number.isFinite(d.valor_estimado) ? { valor_estimado: d.valor_estimado } : {}),
+    };
+  } else if (acao === "pendente") {
     // Logo depois de criar a OS (ex.: algum arquivo não subiu): reabre para completar.
     const recente = Date.now() - new Date(p.created_at).getTime() < 6 * 3600 * 1000;
     if (!recente || !EDITAVEIS.includes(p.status)) {
