@@ -215,6 +215,24 @@ export const DICIONARIO: Record<string, [string, string]> = {
   ],
   "Enviar ordem de serviço": ["Enviar orden de trabajo", "Send work order"],
   "Cancelar": ["Cancelar", "Cancel"],
+  "Editar": ["Editar", "Edit"],
+  "Editar OS": ["Editar orden", "Edit order"],
+  "Salvar alterações": ["Guardar cambios", "Save changes"],
+  "Alterações salvas.": ["Cambios guardados.", "Changes saved."],
+  "Alterações salvas, mas {n} arquivo(s) não subiram. Tente de novo.": ["Cambios guardados, pero {n} archivo(s) no se subieron. Inténtelo de nuevo.", "Changes saved, but {n} file(s) didn't upload. Please try again."],
+  "Não consegui salvar. Detalhe: {d}": ["No pude guardar. Detalle: {d}", "We couldn't save. Details: {d}"],
+  "Mude o que precisar e salve. Depois que o laboratório começar o desenho, a OS não pode mais ser editada por aqui.": [
+    "Cambie lo que necesite y guarde. Cuando el laboratorio empiece el diseño, la orden ya no se podrá editar aquí.",
+    "Change what you need and save. Once the lab starts the design, the order can no longer be edited here.",
+  ],
+  "Você pode editar esta OS até o laboratório começar o desenho.": ["Puede editar esta orden hasta que el laboratorio empiece el diseño.", "You can edit this order until the lab starts the design."],
+  "O laboratório já começou este caso, então a OS não pode mais ser editada por aqui. Para mudar algo, fale com o laboratório.": [
+    "El laboratorio ya empezó este caso, así que la orden ya no se puede editar aquí. Para cambiar algo, hable con el laboratorio.",
+    "The lab has already started this case, so the order can no longer be edited here. To change anything, contact the lab.",
+  ],
+  "Voltar para a OS": ["Volver a la orden", "Back to the order"],
+  "O laboratório já começou este caso. Para mudar algo, fale com o laboratório.": ["El laboratorio ya empezó este caso. Para cambiar algo, hable con el laboratorio.", "The lab has already started this case. To change anything, contact the lab."],
+  "Preencha o paciente e o trabalho.": ["Complete el paciente y el trabajo.", "Fill in the patient and the work."],
 
   // ----- odontograma -----
   "Arcadas superior e inferior completas": ["Arcadas superior e inferior completas", "Full upper and lower arches"],
