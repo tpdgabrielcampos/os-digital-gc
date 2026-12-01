@@ -87,7 +87,9 @@ export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de crédito", "Cart
 
 // Já cobrada: o valor cobrado. Ainda não: o preço da tabela atual do dentista (se der para calcular),
 // senão o valor estimado no dia em que a OS foi criada.
-export const valorOS = (o: OSFin) => Number(o.valor_final ?? o.valor_tabela ?? o.valor_estimado ?? 0);
+// (valor_final de uma cobrança cancelada não vale mais: a OS volta a usar a tabela.)
+export const valorOS = (o: OSFin) =>
+  Number((o.cobranca_id ? o.valor_final : null) ?? o.valor_tabela ?? o.valor_estimado ?? 0);
 
 // ---------- datas ----------
 export const isoLocal = (d: Date) =>
