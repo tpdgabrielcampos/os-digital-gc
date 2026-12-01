@@ -6,16 +6,25 @@ import { useRouter } from "next/navigation";
 export default function BotaoExcluirPedido({
   pedidoId,
   pacienteNome,
+  texto,
+  depois,
+  aviso,
 }: {
   pedidoId: string;
   pacienteNome: string;
+  /** Mostra como botão com texto (tela da OS) em vez do ícone de lixeira. */
+  texto?: string;
+  /** Para onde ir depois de apagar (padrão: atualiza a página). */
+  depois?: string;
+  /** Aviso extra na confirmação (ex.: OS já cobrada). */
+  aviso?: string;
 }) {
   const router = useRouter();
   const [apagando, setApagando] = useState(false);
 
   async function excluir() {
     const confirmou = window.confirm(
-      `Apagar o pedido de "${pacienteNome}"? Essa ação não pode ser desfeita.`
+      `Apagar a OS de "${pacienteNome}"? Os arquivos dela no servidor também são apagados (a cópia no Google Drive fica). Essa ação não pode ser desfeita.${aviso ? `\n\n${aviso}` : ""}`
     );
     if (!confirmou) return;
 
@@ -28,12 +37,24 @@ export default function BotaoExcluirPedido({
         throw new Error(corpo?.erro || "Não consegui apagar. Tente novamente.");
       }
 
-      router.refresh();
+      if (depois) router.replace(depois);
+      else router.refresh();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Não consegui apagar. Tente novamente.");
       setApagando(false);
     }
   }
+
+  if (texto)
+    return (
+      <button
+        onClick={excluir}
+        disabled={apagando}
+        className="gc-btn gc-btn-secundario !border-rose-400/40 !text-rose-300 hover:!bg-rose-500/10 disabled:opacity-50"
+      >
+        {apagando ? "Apagando…" : texto}
+      </button>
+    );
 
   return (
     <button
