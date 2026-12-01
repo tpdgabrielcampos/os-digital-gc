@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
     secure: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30, // 30 dias
+    maxAge: 60 * 60 * 24 * 180, // 6 meses: o app no celular fica logado
   });
   // Marca este aparelho como do laboratório: o app passa a abrir sempre no dashboard.
   res.cookies.set("gc_aparelho_lab", "1", {
