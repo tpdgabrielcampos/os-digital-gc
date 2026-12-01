@@ -41,6 +41,7 @@ export default function Shell({
   largo,
   lateral,
   extraCelular,
+  barraCelular,
   children,
 }: {
   menu: ItemMenu[];
@@ -56,6 +57,8 @@ export default function Shell({
   lateral?: ReactNode;
   /** Extra na barra de cima do celular (ex.: escolha de idioma do portal). */
   extraCelular?: ReactNode;
+  /** Barra fixa embaixo no celular (app do laboratório). */
+  barraCelular?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -111,7 +114,10 @@ export default function Shell({
       </aside>
 
       {/* Celular: barra de cima com o menu em linha */}
-      <header className="sticky top-0 z-20 flex gap-1 overflow-x-auto border-b border-white/5 bg-black/85 px-3 py-2 backdrop-blur lg:hidden">
+      <header
+        className="sticky top-0 z-20 flex gap-1 overflow-x-auto border-b border-white/5 bg-black/85 px-3 pb-2 backdrop-blur lg:hidden"
+        style={{ paddingTop: "max(0.5rem, env(safe-area-inset-top))" }}
+      >
         {menu.map((m) => (
           <Link
             key={m.href}
@@ -131,9 +137,10 @@ export default function Shell({
         </span>
       </header>
 
-      <main className="relative z-10 px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8">
+      <main className={`relative z-10 px-4 py-6 sm:px-6 lg:ml-64 lg:px-8 lg:py-8 ${barraCelular ? "pb-28 lg:pb-8" : ""}`}>
         <div className={`mx-auto flex min-w-0 flex-col gap-6 ${largo ? "max-w-none" : "max-w-6xl"}`}>{children}</div>
       </main>
+      {barraCelular}
     </div>
   );
 }
