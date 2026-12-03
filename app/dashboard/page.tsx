@@ -49,11 +49,12 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
   const [{ data }, { count: nDentistas }] = await Promise.all([
     supabaseAdmin
       .from("pedidos")
-      .select("id, numero, created_at, status_updated_at, paciente_nome, dentista_nome, tipo_trabalho, dentes, status, prazo_desejado, valor_estimado")
+      .select("id, numero, created_at, status_updated_at, paciente_nome, dentista_nome, tipo_trabalho, dentes, status, prazo_desejado, valor_estimado, sem_custo")
       .order("created_at", { ascending: false }),
     supabaseAdmin.from("dentistas").select("id", { count: "exact", head: true }),
   ]);
-  const todos = (data ?? []) as P[];
+  // OS "sem custo" (refação/garantia/cortesia) contam como R$ 0 nos totais.
+  const todos = ((data ?? []) as (P & { sem_custo?: boolean | null })[]).map((p) => (p.sem_custo ? { ...p, valor_estimado: 0, semCusto: true } : p)) as (P & { semCusto?: boolean })[];
 
   const inicio = inicioDoPeriodo(periodo);
   const noPeriodo = (iso: string) => !inicio || new Date(iso) >= inicio;
@@ -185,7 +186,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
                     <p className="truncate text-sm text-zinc-400">{o.dentista_nome} — {o.tipo_trabalho}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-semibold text-white">{o.valor_estimado != null ? brl(o.valor_estimado, 0) : "—"}</p>
+                    <p className="font-semibold text-white">{o.semCusto ? "Sem custo" : o.valor_estimado != null ? brl(o.valor_estimado, 0) : "—"}</p>
                     <p className="text-xs text-zinc-400">{STATUS_LABEL[o.status]} · entrega {dataBR(o.prazo_desejado)}</p>
                   </div>
                 </Link>
