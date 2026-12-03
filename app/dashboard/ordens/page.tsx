@@ -20,13 +20,14 @@ interface P {
   prazo_desejado: string | null;
   instalacao_agendada: string | null;
   valor_estimado: number | null;
+  sem_custo?: boolean | null;
   pedido_arquivos: { id: string }[];
 }
 
 export default async function Ordens({ searchParams }: { searchParams: { status?: string; q?: string } }) {
   const { data } = await supabaseAdmin
     .from("pedidos")
-    .select("id, numero, created_at, paciente_nome, dentista_nome, tipo_trabalho, dentes, status, prazo_desejado, instalacao_agendada, valor_estimado, pedido_arquivos(id)")
+    .select("id, numero, created_at, paciente_nome, dentista_nome, tipo_trabalho, dentes, status, prazo_desejado, instalacao_agendada, valor_estimado, sem_custo, pedido_arquivos(id)")
     .order("created_at", { ascending: false });
   const todos = (data ?? []) as P[];
 
@@ -110,7 +111,7 @@ export default async function Ordens({ searchParams }: { searchParams: { status?
                         <span className="line-clamp-2">{p.tipo_trabalho}</span>
                       </td>
                       <td className={`px-3 py-3 ${atrasada ? "font-semibold text-rose-300" : "text-zinc-300"}`}>{dataBR(p.prazo_desejado)}</td>
-                      <td className="px-3 py-3 text-zinc-300">{p.valor_estimado != null ? brl(p.valor_estimado) : "—"}</td>
+                      <td className="px-3 py-3 text-zinc-300">{p.sem_custo ? <span className="text-emerald-300">Sem custo</span> : p.valor_estimado != null ? brl(p.valor_estimado) : "—"}</td>
                       <td className="px-3 py-3">
                         <span className="inline-flex items-center gap-2 text-zinc-200">
                           <span className={`h-2 w-2 rounded-full ${PONTO_STATUS[p.status]}`} />
