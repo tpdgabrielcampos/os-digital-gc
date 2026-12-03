@@ -41,6 +41,9 @@ export const DICIONARIO: Record<string, [string, string]> = {
   "Dentes": ["Dientes", "Teeth"],
   "Data de entrega": ["Fecha de entrega", "Delivery date"],
   "Valor estimado": ["Valor estimado", "Estimated price"],
+  "Sem custo": ["Sin costo", "No charge"],
+  "Ajuste de design": ["Ajuste de diseño", "Design adjustment"],
+  "Correção ou refação de um desenho já feito": ["Corrección o rehacer un diseño ya hecho", "Fix or redo an existing design"],
   "a confirmar": ["a confirmar", "to be confirmed"],
   "Arquivos enviados": ["Archivos enviados", "Files sent"],
   "Nenhum": ["Ninguno", "None"],
@@ -163,9 +166,9 @@ export const DICIONARIO: Record<string, [string, string]> = {
     "Entrega a partir del {data} (plazo mínimo de {n} {dias} para este caso)",
     "Delivery from {data} (minimum of {n} {dias} for this case)",
   ],
-  "Prazos mínimos: Design 2 dias (IBAR 1 dia) · demais trabalhos 7 dias corridos": [
-    "Plazos mínimos: diseño 2 días (IBAR 1 día) · demás trabajos 7 días naturales",
-    "Minimum lead times: design 2 days (IBAR 1 day) · other work 7 calendar days",
+  "Prazos mínimos: Design 2 dias (IBAR e ajuste 1 dia) · demais trabalhos 7 dias corridos": [
+    "Plazos mínimos: diseño 2 días (IBAR y ajuste 1 día) · demás trabajos 7 días naturales",
+    "Minimum lead times: design 2 days (IBAR and adjustment 1 day) · other work 7 calendar days",
   ],
   "dias": ["días", "days"],
   "dia": ["día", "day"],
