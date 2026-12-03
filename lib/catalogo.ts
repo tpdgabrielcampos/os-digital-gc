@@ -73,6 +73,7 @@ export const CATALOGO: NoCatalogo[] = [
       { nome: "Protocolo", descricao: "Marca a arcada completa" },
       { nome: "IBAR", descricao: "Arcada inteira" },
       { nome: "IBAR meia arcada", descricao: "Um lado da arcada (cobrado por lado)" },
+      { nome: "Ajuste de design", descricao: "Correção ou refação de um desenho já feito" },
     ],
   },
 ];
@@ -157,11 +158,11 @@ export function ehCeramico(caminho: string[]): boolean {
 
 /**
  * Prazo mínimo (dias corridos a partir de hoje) para cada serviço:
- * Design CAD de IBAR = 1 dia; demais itens do Design CAD (smile, coroa/faceta, protocolo) = 2 dias;
+ * Design CAD de IBAR e ajuste de design = 1 dia; demais itens do Design CAD (smile, coroa/faceta, protocolo) = 2 dias;
  * todos os trabalhos de produção = 7 dias (independente da quantidade de peças).
  */
 export function prazoMinimoDias(caminho: string[]): number {
-  if (caminho[0] === "Design CAD") return caminho[1]?.startsWith("IBAR") ? 1 : 2;
+  if (caminho[0] === "Design CAD") return caminho[1]?.startsWith("IBAR") || caminho[1] === "Ajuste de design" ? 1 : 2;
   return 7;
 }
 
