@@ -14,7 +14,7 @@ export default async function FinanceiroPage() {
     supabaseAdmin.from("dentistas").select("*").order("nome"),
     supabaseAdmin
       .from("pedidos")
-      .select("id, numero, paciente_nome, tipo_trabalho, dentes, dentista_id, dentista_nome, status, status_updated_at, valor_estimado, valor_final, cobranca_id")
+      .select("id, numero, paciente_nome, tipo_trabalho, dentes, dentista_id, dentista_nome, status, status_updated_at, valor_estimado, valor_final, cobranca_id, sem_custo")
       .order("created_at", { ascending: false })
       .limit(5000),
     supabaseAdmin.from("fin_config").select("*").eq("id", 1).maybeSingle(),
@@ -71,6 +71,7 @@ export default async function FinanceiroPage() {
     valor_estimado: p.valor_estimado != null ? Number(p.valor_estimado) : null,
     valor_final: (p as { valor_final?: number | null }).valor_final != null ? Number((p as { valor_final?: number }).valor_final) : null,
     cobranca_id: (p as { cobranca_id?: string | null }).cobranca_id ?? null,
+    sem_custo: !!(p as { sem_custo?: boolean | null }).sem_custo,
     valor_tabela: (p as { cobranca_id?: string | null }).cobranca_id ? null : valorPelaTabela(p),
   }));
 
