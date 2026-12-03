@@ -33,6 +33,7 @@ interface OS {
   prazo_desejado: string | null;
   observacoes: string | null;
   valor_estimado: number | null;
+  sem_custo?: boolean | null;
   aguardando_arquivos?: boolean | null;
   pedido_arquivos: { id: string; nome: string; tamanho: number | null; criado_em: string }[];
 }
@@ -295,7 +296,7 @@ function OSDentista({ id }: { id: string }) {
               <div><dt className="text-xs text-zinc-500">{tr("Dentes")}</dt><dd className="text-white">{os.dentes?.join(", ") || "—"}</dd></div>
               <div><dt className="text-xs text-zinc-500">{tr("Cor")}</dt><dd className="text-white">{os.cor_restauracao || "—"}</dd></div>
               <div><dt className="text-xs text-zinc-500">{tr("Data de entrega")}</dt><dd className="text-white">{dataBR(os.prazo_desejado)}</dd></div>
-              <div><dt className="text-xs text-zinc-500">{tr("Valor estimado")}</dt><dd className="text-white">{os.valor_estimado != null ? brl(os.valor_estimado) : tr("a confirmar")}</dd></div>
+              <div><dt className="text-xs text-zinc-500">{tr("Valor estimado")}</dt><dd className="text-white">{os.sem_custo ? tr("Sem custo") : os.valor_estimado != null ? brl(os.valor_estimado) : tr("a confirmar")}</dd></div>
               <div><dt className="text-xs text-zinc-500">{tr("Enviada em")}</dt><dd className="text-white">{dataBR(os.created_at)}</dd></div>
             </dl>
             {editavel && (
