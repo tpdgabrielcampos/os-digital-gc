@@ -535,7 +535,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
                     ? "Edição pelo laboratório: pode escolher qualquer data."
                     : grupos.length
                     ? tr("Entrega a partir de {data} (prazo mínimo de {n} {dias} para este caso)", { data: dataBRCurta(prazoMinimo), n: diasMinimos, dias: tr(diasMinimos > 1 ? "dias corridos" : "dia") })
-                    : tr("Prazos mínimos: Design 2 dias (IBAR 1 dia) · demais trabalhos 7 dias corridos")}
+                    : tr("Prazos mínimos: Design 2 dias (IBAR e ajuste 1 dia) · demais trabalhos 7 dias corridos")}
                 </span>
               </label>
               <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-sm sm:col-span-2 ${urgente ? "border-rose-400/50 bg-rose-500/10 text-rose-100" : "border-white/10 text-zinc-300"}`}>
