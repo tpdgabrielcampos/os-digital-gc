@@ -710,7 +710,9 @@ function DetalheCliente({
                   <span className="min-w-0 flex-1">
                     <span className="font-medium text-white">{numeroOS(o.numero)} · {o.paciente_nome}</span>
                     <span className="block truncate text-xs text-zinc-500">entregue {dataCurta(o.entregue_em)} · {o.tipo_trabalho}</span>
-                    {o.valor_tabela == null ? (
+                    {o.sem_custo ? (
+                      <span className="block text-xs text-emerald-300">🆓 OS sem custo (refação/garantia/cortesia) — entra com R$ 0</span>
+                    ) : o.valor_tabela == null ? (
                       <span className="block text-xs text-amber-300">sem preço na tabela para algum trabalho — usando o valor estimado na criação da OS</span>
                     ) : o.valor_estimado != null && Math.abs(o.valor_tabela - o.valor_estimado) > 0.009 ? (
                       <span className="block text-xs text-sky-300">valor pela tabela atual (na criação da OS: {brl(o.valor_estimado)})</span>
