@@ -7,6 +7,7 @@ import { PageHeader, Panel } from "@/components/gc/ui";
 import PainelControle from "@/components/PainelControle";
 import BaixarTodos from "@/components/gc/BaixarTodos";
 import BotaoExcluirPedido from "@/components/BotaoExcluirPedido";
+import BotaoSemCusto from "@/components/gc/BotaoSemCusto";
 import { nomeItem } from "@/lib/estoque";
 import { PONTO_STATUS, brl, dataBR, dataHoraBR, numeroOS, tamanhoLegivel, type PedidoArquivo } from "@/lib/gc";
 
@@ -15,6 +16,8 @@ export const dynamic = "force-dynamic";
 type PedidoGC = Pedido & {
   numero: number | null;
   valor_estimado: number | null;
+  sem_custo?: boolean | null;
+  cobranca_id?: string | null;
   pedido_arquivos: PedidoArquivo[];
 };
 
@@ -66,6 +69,7 @@ export default async function PedidoDetalhePage({ params, searchParams }: { para
             <Link href={`/pedido/${pedido.id}/editar`} className="gc-btn gc-btn-principal">
               ✏️ Editar OS
             </Link>
+            <BotaoSemCusto pedidoId={pedido.id} semCusto={!!pedido.sem_custo} cobrada={!!pedido.cobranca_id} />
             <BotaoExcluirPedido
               pedidoId={pedido.id}
               pacienteNome={pedido.paciente_nome}
@@ -103,7 +107,10 @@ export default async function PedidoDetalhePage({ params, searchParams }: { para
               <Item rotulo="Material" valor={pedido.material ?? "—"} />
               <Item rotulo="Cor final" valor={pedido.cor_restauracao ?? "—"} />
               <Item rotulo="Data de entrega" valor={dataBR(pedido.prazo_desejado)} />
-              <Item rotulo="Valor estimado" valor={pedido.valor_estimado != null ? brl(pedido.valor_estimado) : "—"} />
+              <Item
+                rotulo="Valor estimado"
+                valor={pedido.sem_custo ? `Sem custo (R$ 0)${pedido.valor_estimado != null ? ` — valor normal ${brl(pedido.valor_estimado)}` : ""}` : pedido.valor_estimado != null ? brl(pedido.valor_estimado) : "—"}
+              />
             </dl>
             {pedido.observacoes && (
               <div className="mt-5 rounded-xl bg-white/[0.03] p-4 text-sm">
