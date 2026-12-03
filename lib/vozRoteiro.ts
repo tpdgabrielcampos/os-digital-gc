@@ -34,6 +34,7 @@ const CONCEITOS: Conceito[] = [
   { re: /planejament\w*( de)?( implantes?)?|guias? cirurgic\w*/, nos: ["Planejamento de implante"], apaga: true },
   { re: /bio ?modelos?/, nos: ["Impressao de biomodelo"], apaga: true },
   { re: /(impressao|imprimir|impresso)( de| do| dos)?( um| o| os)? modelos?|\bmodelos?\b/, nos: ["Impressao de modelo"], apaga: true },
+  { re: /ajustes? (de|do|no) (design|desenho|cad|projeto)|(ajustar|corrigir|refazer|alterar) (o )?(design|desenho|projeto)/, nos: ["Ajuste de design"] },
   { re: /ajuste de cor|ajustar (a )?cor|maquiagem|caracteriza\w*/, nos: ["Ajuste de cor"], apaga: true },
   { re: /encera\w*|\bwax\w*/, nos: ["Enceramento diagnostico"], apaga: true },
   { re: /protocolo/, nos: ["Protocolo"] },
