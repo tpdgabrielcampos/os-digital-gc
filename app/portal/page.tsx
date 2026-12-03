@@ -27,6 +27,7 @@ interface Linha {
   status: StatusPedido;
   prazo_desejado: string | null;
   valor_estimado: number | null;
+  sem_custo?: boolean | null;
   aguardando_arquivos?: boolean | null;
   observacoes?: string | null;
   pedido_arquivos: { id: string; nome: string; tamanho: number | null }[];
@@ -174,7 +175,7 @@ function MinhasOS() {
                   <div className="mt-3 grid gap-3 rounded-xl bg-white/[0.03] p-4 text-sm sm:grid-cols-3">
                     <p><span className="block text-xs text-zinc-500">{tr("Dentes")}</span>{l.dentes.join(", ") || "—"}</p>
                     <p><span className="block text-xs text-zinc-500">{tr("Data de entrega")}</span>{dataBR(l.prazo_desejado)}</p>
-                    <p><span className="block text-xs text-zinc-500">{tr("Valor estimado")}</span>{l.valor_estimado != null ? brl(l.valor_estimado) : tr("a confirmar")}</p>
+                    <p><span className="block text-xs text-zinc-500">{tr("Valor estimado")}</span>{l.sem_custo ? tr("Sem custo") : l.valor_estimado != null ? brl(l.valor_estimado) : tr("a confirmar")}</p>
                     <div className="sm:col-span-3">
                       <span className="block text-xs text-zinc-500">{tr("Arquivos enviados")}</span>
                       {l.pedido_arquivos.length === 0
