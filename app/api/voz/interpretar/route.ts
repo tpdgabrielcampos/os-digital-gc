@@ -40,9 +40,10 @@ GLOSSÁRIO
 - "Modelo", "imprimir modelo" = Impressão de modelo. "Biomodelo" = Impressão de biomodelo (por arcada).
 - "Guia cirúrgica", "planejamento" = Planejamento de implante (Guiado ou Orientado).
 - "Só o design", "só o desenho", "só o CAD", "só o projeto" = Design CAD (sem fresagem nem finalização).
+- "Ajuste do design", "corrigir/refazer o desenho" = Design CAD – Ajuste de design (por dente, prazo mínimo 1 dia).
 - Dentes em notação FDI (11–18, 21–28, 31–38, 41–48). "Onze" = 11, "vinte e um" = 21. Superior = 1x e 2x, inferior = 3x e 4x. Lado direito do paciente: superior 1x, inferior 4x; esquerdo: superior 2x, inferior 3x.
 - Cor na escala Vita (A1, A2, A3, A3.5, B1, BL2…).
-- PRAZO MÍNIMO (dias corridos a partir de hoje): Design CAD de IBAR = 1 dia; demais Design CAD = 2 dias; trabalhos de produção = 7 dias.
+- PRAZO MÍNIMO (dias corridos a partir de hoje): Design CAD de IBAR e Ajuste de design = 1 dia; demais Design CAD = 2 dias; trabalhos de produção = 7 dias.
 
 REGRAS
 - NUNCA invente o que o dentista não disse: se ele não falou PSI/PSD ou o material, deixe de fora (o sistema pergunta depois).
