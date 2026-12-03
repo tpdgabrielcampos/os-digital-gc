@@ -49,6 +49,8 @@ export interface OSFin {
   valor_estimado: number | null;
   valor_final: number | null;
   cobranca_id: string | null;
+  /** OS sem custo (refação, garantia, cortesia): entra no fechamento com R$ 0. */
+  sem_custo?: boolean;
   /** Valor recalculado pela tabela ATUAL do dentista (só OS ainda não cobradas; null = não deu para calcular tudo). */
   valor_tabela?: number | null;
 }
@@ -89,7 +91,11 @@ export const FORMAS_PAGAMENTO = ["Pix", "Dinheiro", "Cartão de crédito", "Cart
 // senão o valor estimado no dia em que a OS foi criada.
 // (valor_final de uma cobrança cancelada não vale mais: a OS volta a usar a tabela.)
 export const valorOS = (o: OSFin) =>
-  Number((o.cobranca_id ? o.valor_final : null) ?? o.valor_tabela ?? o.valor_estimado ?? 0);
+  o.cobranca_id
+    ? Number(o.valor_final ?? o.valor_estimado ?? 0)
+    : o.sem_custo
+      ? 0
+      : Number(o.valor_tabela ?? o.valor_estimado ?? 0);
 
 // ---------- datas ----------
 export const isoLocal = (d: Date) =>
