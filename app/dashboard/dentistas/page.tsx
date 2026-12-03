@@ -10,7 +10,7 @@ export default async function DentistasPage() {
   const [{ data: dentistas }, { data: tabelas }, { data: pedidos }] = await Promise.all([
     supabaseAdmin.from("dentistas").select("*").order("criado_em", { ascending: false }),
     supabaseAdmin.from("tabelas_preco").select("*").order("nome"),
-    supabaseAdmin.from("pedidos").select("dentista_id, valor_estimado").not("dentista_id", "is", null),
+    supabaseAdmin.from("pedidos").select("dentista_id, valor_estimado, sem_custo").not("dentista_id", "is", null),
   ]);
   const lista = (dentistas ?? []) as Dentista[];
   const tabs = (tabelas ?? []) as TabelaPreco[];
@@ -19,7 +19,7 @@ export default async function DentistasPage() {
   for (const p of pedidos ?? []) {
     const r = resumo.get(p.dentista_id) ?? { qtd: 0, valor: 0 };
     r.qtd += 1;
-    r.valor += Number(p.valor_estimado ?? 0);
+    r.valor += p.sem_custo ? 0 : Number(p.valor_estimado ?? 0);
     resumo.set(p.dentista_id, r);
   }
   const semTabela = lista.filter((d) => !d.tabela_id).length;
