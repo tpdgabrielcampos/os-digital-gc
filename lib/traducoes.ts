@@ -185,6 +185,8 @@ export const DICIONARIO: Record<string, [string, string]> = {
   "dente": ["diente", "tooth"],
   "dentes": ["dientes", "teeth"],
   "Tirar este trabalho": ["Quitar este trabajo", "Remove this item"],
+  "Trocar": ["Cambiar", "Change"],
+  "Trocar por outro trabalho nos mesmos dentes": ["Cambiar por otro trabajo en los mismos dientes", "Change to another work on the same teeth"],
   "É retrabalho": ["Es retrabajo", "It's a remake"],
   "Retrabalho": ["Retrabajo", "Remake"],
   "Cor final do caso": ["Color final del caso", "Final shade"],
