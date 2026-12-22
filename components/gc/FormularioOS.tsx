@@ -116,6 +116,26 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
   const [retrabalho, setRetrabalho] = useState<Record<string, boolean>>(edicao?.retrabalho ?? {});
   // Placa / impressão de modelo / IBAR: trabalhos da arcada, à parte do odontograma (convivem com coroas, protocolo etc.).
   const [arcadas, setArcadas] = useState<Grupo[]>(edicao?.arcadas ?? []);
+  // "Trocar" na lista de trabalhos: reabre a escolha do catálogo com os mesmos dentes.
+  const [abrirCom, setAbrirCom] = useState<{ dentes: string[]; vez: number } | null>(null);
+  function tirarGrupo(g: Grupo) {
+    if (ehArcada(g.chave)) {
+      setArcadas((l) => l.filter((x) => x.chave !== g.chave));
+      return;
+    }
+    const alvo = g.caminho.join("|");
+    setMarcacoes((m) => {
+      const novas = { ...m };
+      for (const d of g.dentes) if (novas[d]?.join("|") === alvo) delete novas[d];
+      return novas;
+    });
+  }
+  function trocarGrupo(g: Grupo) {
+    // Dentes: o trabalho novo escolhido substitui o antigo (se fechar a janela, nada muda).
+    // Trabalhos de arcada (placa, modelo, IBAR) não ocupam os dentes: sai o antigo antes.
+    if (ehArcada(g.chave)) tirarGrupo(g);
+    setAbrirCom({ dentes: g.dentes, vez: Date.now() });
+  }
   function addArcada(caminho: string[], dentes: string[]) {
     const chave = caminho.join(" – ");
     setArcadas((l) => {
@@ -549,7 +569,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
           </Panel>
 
           <Panel eyebrow={tr("Odontograma")} title={tr("Dentes e trabalhos")} badge={grupos.length ? `${grupos.length} ${tr(grupos.length > 1 ? "trabalhos" : "trabalho")}` : undefined}>
-            <OdontogramaTrabalhos marcacoes={marcacoes} onChange={setMarcacoes} onTrabalhoDeArcada={addArcada} />
+            <OdontogramaTrabalhos marcacoes={marcacoes} onChange={setMarcacoes} onTrabalhoDeArcada={addArcada} abrirCom={abrirCom} />
             {grupos.length > 0 && (
               <div className="mt-5 flex flex-col gap-2">
                 {grupos.map((g) => (
@@ -561,10 +581,20 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
                         · {ehArcada(g.chave) ? ta(rotuloDoTrabalhoDeArcada(g.caminho, g.dentes)) : `${tr(g.dentes.length > 1 ? "dentes" : "dente")} ${g.dentes.join(", ")}`}
                       </span>
                     </span>
-                    {ehArcada(g.chave) && !enviando && (
-                      <button type="button" onClick={() => setArcadas((l) => l.filter((x) => x.chave !== g.chave))} className="text-lg leading-none text-zinc-500 hover:text-rose-300" title={tr("Tirar este trabalho")}>
-                        ×
-                      </button>
+                    {!enviando && (
+                      <span className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => trocarGrupo(g)}
+                          className="rounded-lg border border-white/10 px-2 py-1 text-xs text-zinc-300 hover:border-pink-300/50 hover:text-white"
+                          title={tr("Trocar por outro trabalho nos mesmos dentes")}
+                        >
+                          🔄 {tr("Trocar")}
+                        </button>
+                        <button type="button" onClick={() => tirarGrupo(g)} className="px-1.5 text-lg leading-none text-zinc-500 hover:text-rose-300" title={tr("Tirar este trabalho")}>
+                          ×
+                        </button>
+                      </span>
                     )}
                     <label className="flex items-center gap-2 text-xs text-zinc-400">
                       <input
