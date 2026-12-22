@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n";
 import { SEPARADOR, dentesDoTrabalhoDeArcada, ehTrabalhoDeArcada, opcoesDepoisDe } from "@/lib/catalogo";
@@ -62,15 +62,26 @@ interface Props {
   onChange: (marcacoes: Marcacoes) => void;
   /** Placa / impressão de modelo / IBAR: não ocupam os dentes; recebem a(s) arcada(s) (ou lados) dos dentes clicados. */
   onTrabalhoDeArcada?: (caminho: string[], dentes: string[]) => void;
+  /** Abre a janela de escolha já com estes dentes (botão "Trocar" da lista de trabalhos). Mude `vez` para abrir de novo. */
+  abrirCom?: { dentes: string[]; vez: number } | null;
 }
 
-export default function OdontogramaTrabalhos({ marcacoes, onChange, onTrabalhoDeArcada }: Props) {
+export default function OdontogramaTrabalhos({ marcacoes, onChange, onTrabalhoDeArcada, abrirCom }: Props) {
   const { tr, ts } = useT();
   const [modoVarios, setModoVarios] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [janela, setJanela] = useState<string[] | null>(null); // dentes da janela aberta
   const [caminho, setCaminho] = useState<string[]>([]);
   const [ultimo, setUltimo] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    if (abrirCom?.dentes.length) {
+      setModoVarios(false);
+      setSelecionados([]);
+      setCaminho([]);
+      setJanela(abrirCom.dentes);
+    }
+  }, [abrirCom]);
 
   function clicarDente(dente: string) {
     if (modoVarios) {
