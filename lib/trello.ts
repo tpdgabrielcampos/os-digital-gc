@@ -1,3 +1,4 @@
+import { dinheiro } from "@/lib/moeda";
 import { Pedido, StatusPedido } from "@/lib/types";
 
 const TRELLO_API_KEY = process.env.TRELLO_API_KEY ?? "";
@@ -138,7 +139,7 @@ function descricaoCartao(pedido: Pedido) {
     pedido.material ? `Material: ${pedido.material}` : null,
     pedido.cor_restauracao ? `Cor: ${pedido.cor_restauracao}` : null,
     pedido.valor_estimado != null
-      ? `Valor estimado: ${Number(pedido.valor_estimado).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`
+      ? `Valor estimado: ${dinheiro(Number(pedido.valor_estimado), (pedido as { moeda?: string }).moeda)}`
       : null,
     pedido.prazo_desejado ? `Prazo desejado: ${dataBR(pedido.prazo_desejado)}` : null,
     pedido.instalacao_agendada
