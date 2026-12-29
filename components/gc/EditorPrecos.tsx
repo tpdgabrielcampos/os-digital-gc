@@ -7,11 +7,13 @@ import { Botao, I, PageHeader, Panel, Vazio } from "@/components/gc/ui";
 import { COR_CATEGORIA } from "@/components/OdontogramaTrabalhos";
 import { SEPARADOR, nomeUnidade, todasAsFolhas, unidadeDoServico } from "@/lib/catalogo";
 import type { Preco } from "@/lib/gc";
+import { MOEDAS, simboloMoeda, type Moeda } from "@/lib/moeda";
 
 interface Tab {
   id: string;
   nome: string;
   dentistas: number;
+  moeda: Moeda;
 }
 
 const paraTexto = (v: number | undefined) =>
@@ -19,7 +21,7 @@ const paraTexto = (v: number | undefined) =>
 
 /** "1.200,50" | "1200.5" | "1200" -> 1200.5 ; vazio -> null ; inválido -> NaN */
 function paraNumero(t: string): number | null {
-  const s = t.trim().replace(/\s|R\$/g, "");
+  const s = t.trim().replace(/\s|CLP\$|US\$|R\$/g, "");
   if (!s) return null;
   const normal = s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s;
   const n = Number(normal);
@@ -37,7 +39,7 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
   const [valores, setValores] = useState<Record<string, string>>(inicial);
   const [mensagem, setMensagem] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const [criando, setCriando] = useState<null | { nome: string; copiar: boolean }>(null);
+  const [criando, setCriando] = useState<null | { nome: string; copiar: boolean; moeda: Moeda }>(null);
   const [renomeando, setRenomeando] = useState<string | null>(null);
 
   const atual = tabelas.find((t) => t.id === selecionada) ?? null;
@@ -79,7 +81,7 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
   async function criarTabela() {
     if (!criando?.nome.trim()) return;
     try {
-      const j = await chamar("/api/admin/tabelas", "POST", { nome: criando.nome, copiarDe: criando.copiar ? atual?.id : undefined });
+      const j = await chamar("/api/admin/tabelas", "POST", { nome: criando.nome, moeda: criando.moeda, copiarDe: criando.copiar ? atual?.id : undefined });
       setCriando(null);
       router.push(`/dashboard/precos?t=${j.id}`);
       router.refresh();
@@ -96,6 +98,22 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
       router.refresh();
     } catch (e) {
       setMensagem({ tipo: "erro", texto: e instanceof Error ? e.message : String(e) });
+    }
+  }
+
+  async function mudarMoeda(moeda: Moeda) {
+    if (!atual || moeda === atual.moeda) return;
+    const nomeMoeda = MOEDAS.find((m) => m.codigo === moeda)?.nome;
+    if (!window.confirm(`Mudar a tabela "${atual.nome}" para ${nomeMoeda}? Os números dos preços não são convertidos — confira os valores depois.`)) return;
+    setSalvando(true);
+    try {
+      await chamar("/api/admin/tabelas", "PATCH", { id: atual.id, moeda });
+      setMensagem({ tipo: "ok", texto: `Tabela ${atual.nome} agora em ${nomeMoeda}.` });
+      router.refresh();
+    } catch (e) {
+      setMensagem({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui salvar." });
+    } finally {
+      setSalvando(false);
     }
   }
 
@@ -122,8 +140,8 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
         subtitle="Crie quantas tabelas quiser e ligue cada dentista a uma delas (em Dentistas). O valor estimado de cada OS sai daqui."
         actions={
           <>
-            {atual && <Botao variante="secundario" onClick={() => setCriando({ nome: `${atual.nome} (cópia)`, copiar: true })}>Duplicar tabela</Botao>}
-            <Botao onClick={() => setCriando({ nome: "", copiar: false })}>{I.mais} Nova tabela</Botao>
+            {atual && <Botao variante="secundario" onClick={() => setCriando({ nome: `${atual.nome} (cópia)`, copiar: true, moeda: atual.moeda })}>Duplicar tabela</Botao>}
+            <Botao onClick={() => setCriando({ nome: "", copiar: false, moeda: "BRL" })}>{I.mais} Nova tabela</Botao>
           </>
         }
       />
@@ -133,6 +151,14 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
           <label className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-sm text-zinc-300">
             {criando.copiar ? `Nome da cópia de "${atual?.nome}"` : "Nome da nova tabela"}
             <input autoFocus className="gc-input" value={criando.nome} onChange={(e) => setCriando({ ...criando, nome: e.target.value })} placeholder="Ex: Parceiro, Avulso…" />
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm text-zinc-300">
+            Moeda
+            <select className="gc-input" value={criando.moeda} onChange={(e) => setCriando({ ...criando, moeda: e.target.value as Moeda })}>
+              {MOEDAS.map((m) => (
+                <option key={m.codigo} value={m.codigo}>{m.nome}</option>
+              ))}
+            </select>
           </label>
           <Botao onClick={criarTabela}>Criar</Botao>
           <Botao variante="secundario" onClick={() => setCriando(null)}>Cancelar</Botao>
@@ -147,7 +173,9 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
             <Link key={t.id} href={`/dashboard/precos?t=${t.id}`} className={`gc-card p-5 transition hover:bg-white/[0.04] ${t.id === selecionada ? "ring-1 ring-pink-400/60" : ""}`}>
               <p className="gc-eyebrow">{t.id === selecionada ? "Editando" : "Tabela"}</p>
               <p className="mt-1 text-xl font-bold text-white">{t.nome}</p>
-              <p className="mt-1 text-sm text-zinc-400">{t.dentistas} dentista{t.dentistas === 1 ? "" : "s"} usando</p>
+              <p className="mt-1 text-sm text-zinc-400">
+                {MOEDAS.find((m) => m.codigo === t.moeda)?.nome} · {t.dentistas} dentista{t.dentistas === 1 ? "" : "s"} usando
+              </p>
             </Link>
           ))}
         </div>
@@ -176,6 +204,15 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
             {" · "}
             <button onClick={apagar} className="text-rose-300 underline-offset-2 hover:underline">Apagar tabela</button>
           </p>
+          <label className="mb-5 flex max-w-xs flex-col gap-1.5 text-sm text-zinc-300">
+            Moeda desta tabela
+            <select className="gc-input" value={atual.moeda} onChange={(e) => mudarMoeda(e.target.value as Moeda)} disabled={salvando}>
+              {MOEDAS.map((m) => (
+                <option key={m.codigo} value={m.codigo}>{m.nome}</option>
+              ))}
+            </select>
+            <span className="text-xs text-zinc-500">Os dentistas desta tabela veem orçamento, OS e cobranças nesta moeda.</span>
+          </label>
           <div className="flex flex-col gap-6">
             {grupos.map(([cat, itens]) => (
               <div key={cat}>
@@ -199,7 +236,7 @@ export default function EditorPrecos({ tabelas, selecionada, precos }: { tabelas
                           )}
                         </span>
                         <span className="flex items-center gap-2">
-                          <span className="text-sm text-zinc-500">R$</span>
+                          <span className="text-sm text-zinc-500">{simboloMoeda(atual.moeda)}</span>
                           <input
                             inputMode="decimal"
                             className={`gc-input w-32 !py-2 text-right ${ruim ? "!border-rose-400/70" : ""}`}
