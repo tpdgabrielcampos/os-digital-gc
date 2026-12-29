@@ -1,3 +1,4 @@
+import ExcluirDentista from "@/components/gc/ExcluirDentista";
 import { moedaValida, textoPorMoeda, type Moeda } from "@/lib/moeda";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import AdminShell from "@/components/gc/AdminShell";
@@ -62,6 +63,7 @@ export default async function DentistasPage() {
                     </p>
                   </div>
                   <EscolhaTabela dentistaId={d.id} tabelaAtual={d.tabela_id} tabelas={tabs.map((t) => ({ id: t.id, nome: t.nome }))} />
+                  <ExcluirDentista id={d.id} nome={d.nome || d.email || "sem nome"} qtdOS={r?.qtd ?? 0} />
                 </div>
               );
             })}
