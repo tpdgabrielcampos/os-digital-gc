@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import AdminShell from "@/components/gc/AdminShell";
 import LancarOS from "@/components/gc/LancarOS";
+import { moedaValida, type Moeda } from "@/lib/moeda";
 import type { Dentista, TabelaPreco } from "@/lib/gc";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +19,15 @@ export default async function LancarPage() {
     (precosPorTabela[p.tabela_id] ??= {})[p.servico] = Number(p.valor);
   }
   const nomes: Record<string, string> = {};
-  for (const t of (tabelas ?? []) as TabelaPreco[]) nomes[t.id] = t.nome;
+  const moedas: Record<string, Moeda> = {};
+  for (const t of (tabelas ?? []) as TabelaPreco[]) {
+    nomes[t.id] = t.nome;
+    moedas[t.id] = moedaValida((t as { moeda?: string }).moeda);
+  }
 
   return (
     <AdminShell ativo="/dashboard/lancar">
-      <LancarOS dentistas={((dentistas ?? []) as Dentista[]).filter((d) => d.ativo !== false)} precosPorTabela={precosPorTabela} nomesTabelas={nomes} />
+      <LancarOS dentistas={((dentistas ?? []) as Dentista[]).filter((d) => d.ativo !== false)} precosPorTabela={precosPorTabela} nomesTabelas={nomes} moedasTabelas={moedas} />
     </AdminShell>
   );
 }
