@@ -11,7 +11,8 @@ import { supabaseBrowser } from "@/lib/supabaseClient";
 import { ehPontico, rotuloDoTrabalhoDeArcada, materialDoCaminho, nomeUnidade, pedeCor, prazoMinimoDias } from "@/lib/catalogo";
 import { ORDEM_DENTES, agruparMarcacoes, type Grupo } from "@/lib/odontograma";
 import { orcamento } from "@/lib/precos";
-import { MAX_ARQUIVO, brl, numeroOS, tamanhoLegivel } from "@/lib/gc";
+import { MAX_ARQUIVO, numeroOS, tamanhoLegivel } from "@/lib/gc";
+import { dinheiro, moedaValida, type Moeda } from "@/lib/moeda";
 import { ACEITOS, acaoOS, enviarArquivoOS, mensagemDeErro } from "@/lib/arquivosOS";
 import type { Dentista } from "@/lib/gc";
 import AssistenteVoz, { estadoParaArcadas, estadoParaMarcacoes } from "@/components/gc/AssistenteVoz";
@@ -59,6 +60,8 @@ export interface PropsFormularioOS {
   token?: string;
   /** Preços da tabela do dentista já carregados (modo laboratório). */
   precosIniciais?: Record<string, number>;
+  /** Moeda da tabela do dentista (modo laboratório; no portal é lida da tabela). */
+  moedaTabela?: Moeda;
   /** Modo laboratório: volta para a escolha do dentista. */
   onTrocarDentista?: () => void;
   /** Painel do laboratório: editar uma OS que já existe (formulário já vem preenchido). */
@@ -100,7 +103,7 @@ async function enviarArquivoLab(file: File, pedidoId: string): Promise<{ ok: tru
   }
 }
 
-export default function FormularioOS({ dentista, nomeTabela, modo, token = "", precosIniciais, onTrocarDentista, edicao }: PropsFormularioOS) {
+export default function FormularioOS({ dentista, nomeTabela, modo, token = "", precosIniciais, moedaTabela, onTrocarDentista, edicao }: PropsFormularioOS) {
   const lab = modo === "laboratorio";
   const editando = !!edicao;
   const { idioma, tr, ts, ta } = useT();
@@ -147,6 +150,8 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
   const ehArcada = (chave: string) => arcadas.some((g) => g.chave === chave);
   const [arquivos, setArquivos] = useState<Arq[]>([]);
   const [precos, setPrecos] = useState<Record<string, number>>(precosIniciais ?? {});
+  const [moeda, setMoeda] = useState<Moeda>(moedaValida(moedaTabela));
+  const brl = (v: number | null | undefined) => dinheiro(v, moeda);
   const [estado, setEstado] = useState<"editando" | "enviando" | "pronto">("editando");
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<{ id: string; numero: number | null; falhas: number; urgente: boolean; aguardando: boolean } | null>(null);
@@ -213,6 +218,12 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
         for (const p of data ?? []) m[p.servico] = Number(p.valor);
         setPrecos(m);
       });
+    supabaseBrowser
+      .from("tabelas_preco")
+      .select("moeda")
+      .eq("id", dentista.tabela_id)
+      .maybeSingle()
+      .then(({ data }) => setMoeda(moedaValida((data as { moeda?: string } | null)?.moeda)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dentista.tabela_id]);
 
@@ -303,6 +314,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
           plataforma_envio: enviaveis.length ? "Portal GC" : null,
           observacoes: observacoes.trim() || null,
           valor_estimado: temPrecos ? orc.total : null,
+          moeda,
       };
       const inserir = (d: Record<string, unknown>) => supabaseBrowser.from("pedidos").insert(d).select("id, numero").single();
       const extras: Record<string, unknown> = {};
@@ -385,7 +397,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
           prazo_desejado: urgente ? null : prazo || null,
           observacoes: observacoes.trim() || null,
           // sem tabela de preço, mantém o valor que já estava na OS
-          ...(temPrecos ? { valor_estimado: orc.total } : {}),
+          ...(temPrecos ? { valor_estimado: orc.total, moeda } : {}),
           urgente,
           aguardando_arquivos: arquivosDepois,
       });
@@ -487,6 +499,7 @@ export default function FormularioOS({ dentista, nomeTabela, modo, token = "", p
       <AssistenteVoz
         token={token}
         precos={precos}
+        moeda={moeda}
         inicial={estadoAtual()}
         onAplicar={aplicarVoz}
         onFechar={() => setVozAberta(false)}
