@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { I, PageHeader, Panel, StatCard } from "@/components/gc/ui";
 import { brl, numeroOS } from "@/lib/gc";
+import { MOEDAS, dinheiro, moedaValida, simboloMoeda, somaPorMoeda, textoPorMoeda } from "@/lib/moeda";
 import {
   CATEGORIAS_ENTRADA,
   CATEGORIAS_SAIDA,
@@ -21,6 +22,9 @@ import {
   situacao,
   somaMeses,
   valorOS,
+  movimentosDe,
+  recebidoDe,
+  saldoDe,
   type ConfigFiscal,
   type DentistaFin,
   type Historico,
@@ -53,6 +57,12 @@ async function api(corpo: Record<string, unknown>) {
 }
 
 const soma = (ls: { valor: number }[]) => ls.reduce((s, l) => s + Number(l.valor || 0), 0);
+/** Totais de caixa, DRE e Simples contam só Real; dólar e peso aparecem à parte. */
+const emReal = (l: { moeda?: string | null }) => moedaValida(l.moeda) === "BRL";
+/** Soma do que ainda falta (considera recebimentos parciais). */
+const somaSaldo = (ls: Lancamento[]) => ls.reduce((s, l) => s + saldoDe(l), 0);
+/** Soma do que entrou/saiu no mês pelo caixa (parciais contam na data de cada depósito). */
+const somaCaixaMes = (ls: Lancamento[], mes: string) => ls.reduce((s, l) => s + movimentosDe(l).filter((m) => m.data.slice(0, 7) === mes).reduce((a, m) => a + m.valor, 0), 0);
 const pct = (v: number) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 
 const COR_SIT: Record<Situacao, string> = {
@@ -249,12 +259,16 @@ interface Ctx extends Props {
 }
 
 // ====================================================================== RESUMO
-function Resumo({ lancamentos, os, mes, nomeDentista, irPara, setEditando }: Ctx & { irPara: (a: Aba) => void }) {
+function Resumo({ lancamentos: todos, os, mes, nomeDentista, irPara, setEditando }: Ctx & { irPara: (a: Aba) => void }) {
   const ref = hoje();
+  const lancamentos = todos.filter(emReal);
+  const estrangReceber = somaPorMoeda(todos.filter((l) => !emReal(l) && l.tipo === "entrada" && !l.pago_em), saldoDe, (l) => l.moeda);
+  const estrangRecebido = somaPorMoeda(todos.filter((l) => !emReal(l) && l.tipo === "entrada"), (l) => somaCaixaMes([l], mes), (l) => l.moeda);
+  for (const k of Object.keys(estrangRecebido) as (keyof typeof estrangRecebido)[]) if (!estrangRecebido[k]) delete estrangRecebido[k];
   const doMes = (iso: string | null) => !!iso && iso.slice(0, 7) === mes;
 
-  const recebido = soma(lancamentos.filter((l) => l.tipo === "entrada" && doMes(l.pago_em)));
-  const pago = soma(lancamentos.filter((l) => l.tipo === "saida" && doMes(l.pago_em)));
+  const recebido = somaCaixaMes(lancamentos.filter((l) => l.tipo === "entrada"), mes);
+  const pago = somaCaixaMes(lancamentos.filter((l) => l.tipo === "saida"), mes);
   const faturado = soma(lancamentos.filter((l) => l.tipo === "entrada" && doMes(l.competencia)));
   const despesas = soma(lancamentos.filter((l) => l.tipo === "saida" && doMes(l.competencia)));
   const resultado = faturado - despesas;
@@ -284,7 +298,7 @@ function Resumo({ lancamentos, os, mes, nomeDentista, irPara, setEditando }: Ctx
     d.setDate(d.getDate() + 7);
     return d.toISOString().slice(0, 10);
   })();
-  const proximos = lancamentos
+  const proximos = todos
     .filter((l) => !l.pago_em && l.vencimento && l.vencimento <= limite7)
     .sort((a, b) => (a.vencimento ?? "").localeCompare(b.vencimento ?? ""))
     .slice(0, 12);
@@ -305,16 +319,23 @@ function Resumo({ lancamentos, os, mes, nomeDentista, irPara, setEditando }: Ctx
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Alerta titulo="A receber" valor={brl(soma(aReceber))} detalhe={recVencido.length ? `${recVencido.length} vencido(s): ${brl(soma(recVencido))}` : "nada vencido"} ruim={recVencido.length > 0} onClick={() => irPara("clientes")} />
-        <Alerta titulo="A pagar" valor={brl(soma(aPagar))} detalhe={pagVencido.length ? `${pagVencido.length} vencido(s): ${brl(soma(pagVencido))}` : "nada vencido"} ruim={pagVencido.length > 0} onClick={() => irPara("lancamentos")} />
+        <Alerta titulo="A receber" valor={brl(somaSaldo(aReceber))} detalhe={recVencido.length ? `${recVencido.length} vencido(s): ${brl(somaSaldo(recVencido))}` : "nada vencido"} ruim={recVencido.length > 0} onClick={() => irPara("clientes")} />
+        <Alerta titulo="A pagar" valor={brl(somaSaldo(aPagar))} detalhe={pagVencido.length ? `${pagVencido.length} vencido(s): ${brl(somaSaldo(pagVencido))}` : "nada vencido"} ruim={pagVencido.length > 0} onClick={() => irPara("lancamentos")} />
         <Alerta
           titulo="OS entregues sem cobrança"
           valor={`${semCobranca.length} OS`}
-          detalhe={semCobranca.length ? `${brl(semCobranca.reduce((s, o) => s + valorOS(o), 0))} para faturar` : "tudo cobrado"}
+          detalhe={semCobranca.length ? `${textoPorMoeda(somaPorMoeda(semCobranca, valorOS, (o) => o.moeda))} para faturar` : "tudo cobrado"}
           ruim={semCobranca.length > 0}
           onClick={() => irPara("clientes")}
         />
       </div>
+      {(Object.keys(estrangReceber).length > 0 || Object.keys(estrangRecebido).length > 0) && (
+        <button onClick={() => irPara("clientes")} className="gc-card flex flex-wrap items-center gap-x-6 gap-y-1 p-4 text-left text-sm hover:bg-white/[0.04]">
+          <span className="font-semibold text-white">🌎 Dólar e peso chileno (fora dos totais em R$)</span>
+          <span className="text-zinc-300">A receber: <strong className="text-white">{textoPorMoeda(estrangReceber)}</strong></span>
+          {Object.keys(estrangRecebido).length > 0 && <span className="text-zinc-300">Recebido no mês: <strong className="text-emerald-300">{textoPorMoeda(estrangRecebido)}</strong></span>}
+        </button>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel eyebrow="Últimos 6 meses" title="Entradas × saídas (competência)">
@@ -344,7 +365,7 @@ function Resumo({ lancamentos, os, mes, nomeDentista, irPara, setEditando }: Ctx
                 <button key={l.id} onClick={() => setEditando(l)} className="flex items-center gap-3 rounded-lg bg-white/[0.03] px-3 py-2 text-left text-sm hover:bg-white/[0.06]">
                   <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${COR_SIT[situacao(l, ref)]}`}>{dataCurta(l.vencimento)}</span>
                   <span className="min-w-0 flex-1 truncate text-zinc-200">{l.descricao}</span>
-                  <span className={`font-semibold ${l.tipo === "entrada" ? "text-emerald-300" : "text-rose-300"}`}>{l.tipo === "entrada" ? "+" : "−"} {brl(l.valor)}</span>
+                  <span className={`font-semibold ${l.tipo === "entrada" ? "text-emerald-300" : "text-rose-300"}`}>{l.tipo === "entrada" ? "+" : "−"} {dinheiro(l.valor, l.moeda)}</span>
                 </button>
               ))}
             </div>
@@ -426,17 +447,19 @@ function Lancamentos({ lancamentos, dentistas, mes, nomeDentista, executar, setE
       .sort((a, b) => ((base === "vencimento" ? a.vencimento : a.competencia) ?? "").localeCompare((base === "vencimento" ? b.vencimento : b.competencia) ?? ""));
   }, [lancamentos, periodo, base, tipo, sit, cat, cliente, busca, mes, ref, nomeDentista]);
 
-  const ent = soma(lista.filter((l) => l.tipo === "entrada"));
-  const sai = soma(lista.filter((l) => l.tipo === "saida"));
+  const ent = soma(lista.filter((l) => l.tipo === "entrada" && emReal(l)));
+  const sai = soma(lista.filter((l) => l.tipo === "saida" && emReal(l)));
+  const fora = somaPorMoeda(lista.filter((l) => !emReal(l)), (l) => (l.tipo === "entrada" ? l.valor : -l.valor), (l) => l.moeda);
 
   function exportarCSV() {
     const linhas = [
-      ["Tipo", "Descrição", "Categoria", "Cliente/Fornecedor", "Valor", "Competência", "Vencimento", "Pago em", "Forma", "Parcela", "NF", "Nº NF"],
+      ["Tipo", "Descrição", "Categoria", "Cliente/Fornecedor", "Moeda", "Valor", "Competência", "Vencimento", "Pago em", "Forma", "Parcela", "NF", "Nº NF"],
       ...lista.map((l) => [
         l.tipo === "entrada" ? "Entrada" : "Saída",
         l.descricao,
         l.categoria,
         l.dentista_id ? nomeDentista[l.dentista_id] ?? "" : l.fornecedor ?? "",
+        moedaValida(l.moeda),
         l.valor.toFixed(2).replace(".", ","),
         dataCurta(l.competencia),
         dataCurta(l.vencimento),
@@ -474,6 +497,7 @@ function Lancamentos({ lancamentos, dentistas, mes, nomeDentista, executar, setE
         <Mini rotulo="Entradas" valor={brl(ent)} cor="text-emerald-300" />
         <Mini rotulo="Saídas" valor={brl(sai)} cor="text-rose-300" />
         <Mini rotulo="Saldo" valor={brl(ent - sai)} cor={ent - sai >= 0 ? "text-white" : "text-rose-300"} />
+        {Object.keys(fora).length > 0 && <Mini rotulo="Em dólar / peso (à parte)" valor={textoPorMoeda(fora)} cor="text-sky-300" />}
       </div>
 
       <div className="mt-4 overflow-x-auto">
@@ -507,7 +531,7 @@ function Lancamentos({ lancamentos, dentistas, mes, nomeDentista, executar, setE
                     <p className="text-xs text-zinc-500">{l.dentista_id ? nomeDentista[l.dentista_id] : l.fornecedor}{l.forma_pagamento ? ` · ${l.forma_pagamento}` : ""}</p>
                   </td>
                   <td className="py-2.5 pr-3 text-zinc-400">{l.categoria}</td>
-                  <td className={`py-2.5 pr-3 text-right font-semibold ${l.tipo === "entrada" ? "text-emerald-300" : "text-rose-300"}`}>{l.tipo === "entrada" ? "+" : "−"} {brl(l.valor)}</td>
+                  <td className={`py-2.5 pr-3 text-right font-semibold ${l.tipo === "entrada" ? "text-emerald-300" : "text-rose-300"}`}>{l.tipo === "entrada" ? "+" : "−"} {dinheiro(l.valor, l.moeda)}</td>
                   <td className="py-2.5 pr-3">
                     <button
                       title={l.pago_em ? "Desfazer pagamento" : "Marcar como pago hoje"}
@@ -516,6 +540,9 @@ function Lancamentos({ lancamentos, dentistas, mes, nomeDentista, executar, setE
                     >
                       {s === "pago" ? `${l.tipo === "entrada" ? "Recebido" : "Pago"} ${dataCurta(l.pago_em)}` : s === "vencido" ? "Vencido" : "Em aberto"}
                     </button>
+                    {!l.pago_em && recebidoDe(l) > 0 && (
+                      <span className="mt-1 block text-xs text-sky-300">parcial {dinheiro(recebidoDe(l), l.moeda)} · falta {dinheiro(saldoDe(l), l.moeda)}</span>
+                    )}
                   </td>
                   <td className="py-2.5 pr-3 text-xs">
                     {l.tipo === "entrada" ? (
@@ -576,9 +603,9 @@ function Clientes({ lancamentos, dentistas, os, mes, executar, ocupado }: Ctx) {
           qtdMes: entreguesMes.length,
           naoCobradas,
           faturadoMes: soma(ls.filter((l) => l.competencia.slice(0, 7) === mes)),
-          recebidoMes: soma(ls.filter((l) => l.pago_em?.slice(0, 7) === mes)),
-          aberto: soma(aberto),
-          vencido: soma(aberto.filter((l) => situacao(l, ref) === "vencido")),
+          recebidoMes: somaCaixaMes(ls, mes),
+          aberto: somaSaldo(aberto),
+          vencido: somaSaldo(aberto.filter((l) => situacao(l, ref) === "vencido")),
         };
       })
       .filter((x) => !busca.trim() || `${x.d.nome} ${x.d.clinica ?? ""}`.toLowerCase().includes(busca.trim().toLowerCase()))
@@ -609,12 +636,12 @@ function Clientes({ lancamentos, dentistas, os, mes, executar, ocupado }: Ctx) {
                     <p className="font-medium text-white">{x.d.nome}</p>
                     <p className="text-xs text-zinc-500">{x.d.forma_cobranca === "mensal" ? `Mensal · vence dia ${x.d.dia_vencimento}` : "Por OS"}</p>
                   </td>
-                  <td className="py-2.5 pr-2 text-right text-zinc-300">{brl(x.producaoMes)}<span className="block text-xs text-zinc-500">{x.qtdMes} OS</span></td>
+                  <td className="py-2.5 pr-2 text-right text-zinc-300">{dinheiro(x.producaoMes, x.d.moeda)}<span className="block text-xs text-zinc-500">{x.qtdMes} OS</span></td>
                   <td className={`py-2.5 pr-2 text-right ${x.naoCobradas.length ? "font-semibold text-amber-300" : "text-zinc-600"}`}>
                     {x.naoCobradas.length ? `${x.naoCobradas.length} OS` : "—"}
                   </td>
-                  <td className="py-2.5 pr-2 text-right text-zinc-300">{x.aberto ? brl(x.aberto) : "—"}</td>
-                  <td className={`py-2.5 text-right ${x.vencido ? "font-semibold text-rose-300" : "text-zinc-600"}`}>{x.vencido ? brl(x.vencido) : "—"}</td>
+                  <td className="py-2.5 pr-2 text-right text-zinc-300">{x.aberto ? dinheiro(x.aberto, x.d.moeda) : "—"}</td>
+                  <td className={`py-2.5 text-right ${x.vencido ? "font-semibold text-rose-300" : "text-zinc-600"}`}>{x.vencido ? dinheiro(x.vencido, x.d.moeda) : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -649,6 +676,8 @@ function DetalheCliente({
 }) {
   const { d } = x;
   const ref = hoje();
+  // Valores deste dentista na moeda da tabela dele.
+  const brl = (v: number | null | undefined) => dinheiro(v, d.moeda);
   // Fechamento mensal: por padrão, as OS entregues até o fim do mês escolhido.
   const fimMes = diaNoMes(mes, 31);
   const [marcadas, setMarcadas] = useState<Record<string, boolean>>(() =>
@@ -667,8 +696,8 @@ function DetalheCliente({
 
   function extratoWhats() {
     const fone = (d.whatsapp ?? "").replace(/\D/g, "");
-    const linhas = abertas.map((l) => `• ${l.descricao}: ${brl(l.valor)} — vence ${dataCurta(l.vencimento)}${situacao(l, ref) === "vencido" ? " (vencido)" : ""}`);
-    const texto = `Olá, ${d.nome.split(" ")[0]}! Segue o extrato do laboratório GC:\n\n${linhas.join("\n")}\n\nTotal em aberto: ${brl(soma(abertas))}\n\nQualquer dúvida, estou à disposição.`;
+    const linhas = abertas.map((l) => `• ${l.descricao}: ${dinheiro(saldoDe(l), l.moeda)}${recebidoDe(l) > 0 ? ` (falta, de ${dinheiro(l.valor, l.moeda)})` : ""} — vence ${dataCurta(l.vencimento)}${situacao(l, ref) === "vencido" ? " (vencido)" : ""}`);
+    const texto = `Olá, ${d.nome.split(" ")[0]}! Segue o extrato do laboratório GC:\n\n${linhas.join("\n")}\n\nTotal em aberto: ${brl(somaSaldo(abertas))}\n\nQualquer dúvida, estou à disposição.`;
     window.open(`https://wa.me/${fone.length >= 10 ? (fone.startsWith("55") ? fone : "55" + fone) : ""}?text=${encodeURIComponent(texto)}`, "_blank");
   }
 
@@ -677,7 +706,7 @@ function DetalheCliente({
       <Panel eyebrow="Cliente" title={d.nome} badge={d.clinica ?? undefined}>
         <p className={`mb-3 text-sm ${d.tabela ? "text-zinc-400" : "text-amber-300"}`}>
           {d.tabela ? (
-            <>Tabela de preço: <strong className="text-white">{d.tabela}</strong> — as OS a faturar usam os valores atuais dessa tabela.</>
+            <>Tabela de preço: <strong className="text-white">{d.tabela}</strong> ({simboloMoeda(d.moeda)}) — as OS a faturar usam os valores atuais dessa tabela.</>
           ) : (
             <>Sem tabela de preço ligada. Ligue uma em <a href="/dashboard/dentistas" className="underline">Dentistas</a> para os valores saírem certos.</>
           )}
@@ -711,14 +740,14 @@ function DetalheCliente({
                     <span className="font-medium text-white">{numeroOS(o.numero)} · {o.paciente_nome}</span>
                     <span className="block truncate text-xs text-zinc-500">entregue {dataCurta(o.entregue_em)} · {o.tipo_trabalho}</span>
                     {o.sem_custo ? (
-                      <span className="block text-xs text-emerald-300">🆓 OS sem custo (refação/garantia/cortesia) — entra com R$ 0</span>
+                      <span className="block text-xs text-emerald-300">🆓 OS sem custo (refação/garantia/cortesia) — entra com valor zero</span>
                     ) : o.valor_tabela == null ? (
                       <span className="block text-xs text-amber-300">sem preço na tabela para algum trabalho — usando o valor estimado na criação da OS</span>
                     ) : o.valor_estimado != null && Math.abs(o.valor_tabela - o.valor_estimado) > 0.009 ? (
                       <span className="block text-xs text-sky-300">valor pela tabela atual (na criação da OS: {brl(o.valor_estimado)})</span>
                     ) : null}
                   </span>
-                  <span className="text-xs text-zinc-500">R$</span>
+                  <span className="text-xs text-zinc-500">{simboloMoeda(d.moeda)}</span>
                   <input className="gc-input !w-28 !py-1.5 text-right" value={valores[o.id] ?? ""} onChange={(e) => setValores((v) => ({ ...v, [o.id]: e.target.value }))} />
                 </label>
               ))}
@@ -744,6 +773,7 @@ function DetalheCliente({
                       competencia: forma === "mensal" ? fimMes : hoje(),
                       vencimento,
                       os: escolhidas.map((o) => ({ id: o.id, valor: num(valores[o.id] ?? "0") })),
+                      moeda: moedaValida(d.moeda),
                     },
                     forma === "mensal" ? `Fechamento de ${nomeMes(mes)} gerado.` : "Cobrança gerada."
                   )
@@ -758,44 +788,16 @@ function DetalheCliente({
 
       <Panel eyebrow="Cobranças" title="Em aberto e histórico" badge={x.vencido ? `vencido ${brl(x.vencido)}` : undefined}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-zinc-400">Em aberto: <strong className="text-white">{brl(soma(abertas))}</strong></p>
+          <p className="text-sm text-zinc-400">Em aberto: <strong className="text-white">{brl(somaSaldo(abertas))}</strong></p>
           <button className="gc-btn gc-btn-secundario" disabled={!abertas.length} onClick={extratoWhats}>Enviar extrato no WhatsApp</button>
         </div>
         {cobrancas.length === 0 ? (
           <p className="text-sm text-zinc-500">Nenhuma cobrança ainda.</p>
         ) : (
           <div className="flex flex-col gap-1.5">
-            {cobrancas.slice(0, 30).map((l) => {
-              const s = situacao(l, ref);
-              return (
-                <div key={l.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-white/[0.03] px-3 py-2 text-sm">
-                  <span className="min-w-0 flex-1">
-                    <span className="font-medium text-white">{l.descricao}</span>
-                    <span className="block text-xs text-zinc-500">vence {dataCurta(l.vencimento)}{l.observacoes ? ` · ${l.observacoes}` : ""}</span>
-                  </span>
-                  <span className="font-semibold text-emerald-300">{brl(l.valor)}</span>
-                  <a href={`/dashboard/financeiro/relatorio/${l.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-sky-300 hover:underline" title="Relatório com paciente e trabalho de cada OS (imprimir/PDF/WhatsApp)">
-                    📄 Relatório
-                  </a>
-                  <button
-                    className={`rounded-md px-2 py-0.5 text-xs font-semibold ${COR_SIT[s]}`}
-                    onClick={() => executar({ acao: "pagar", id: l.id, pago_em: l.pago_em ? null : hoje() }, l.pago_em ? "Voltou para em aberto." : "Recebimento registrado.")}
-                    title={l.pago_em ? "Desfazer" : "Marcar recebido hoje"}
-                  >
-                    {s === "pago" ? `Recebido ${dataCurta(l.pago_em)}` : s === "vencido" ? "Vencido · receber" : "Receber"}
-                  </button>
-                  {!l.pago_em && (
-                    <button
-                      className="text-xs text-zinc-500 hover:text-rose-300"
-                      title="Cancelar a cobrança (as OS voltam para 'a faturar')"
-                      onClick={() => confirm("Cancelar esta cobrança? As OS voltam para a lista a faturar.") && executar({ acao: "excluir", id: l.id }, "Cobrança cancelada.")}
-                    >
-                      cancelar
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+            {cobrancas.slice(0, 30).map((l) => (
+              <LinhaCobranca key={l.id} l={l} ref_={ref} executar={executar} ocupado={ocupado} />
+            ))}
           </div>
         )}
       </Panel>
@@ -803,8 +805,118 @@ function DetalheCliente({
   );
 }
 
+/** Uma cobrança do dentista: receber tudo, lançar depósitos parciais, relatório e cancelar. */
+function LinhaCobranca({ l, ref_, executar, ocupado }: { l: Lancamento; ref_: string; executar: Ctx["executar"]; ocupado: boolean }) {
+  const s = situacao(l, ref_);
+  const recebido = recebidoDe(l);
+  const falta = saldoDe(l);
+  const [deposito, setDeposito] = useState<null | { valor: string; data: string; forma: string }>(null);
+  const num = (t: string) => Number(String(t).replace(/\./g, "").replace(",", ".")) || 0;
+  const parciais = l.pagamentos ?? [];
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-white/[0.03] px-3 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="font-medium text-white">{l.descricao}</span>
+          <span className="block text-xs text-zinc-500">vence {dataCurta(l.vencimento)}{l.observacoes ? ` · ${l.observacoes}` : ""}</span>
+          {!l.pago_em && recebido > 0 && (
+            <span className="block text-xs text-sky-300">
+              recebido {dinheiro(recebido, l.moeda)} · falta <strong>{dinheiro(falta, l.moeda)}</strong>
+            </span>
+          )}
+        </span>
+        <span className="font-semibold text-emerald-300">{dinheiro(l.valor, l.moeda)}</span>
+        <a href={`/dashboard/financeiro/relatorio/${l.id}`} target="_blank" rel="noreferrer" className="text-xs font-semibold text-sky-300 hover:underline" title="Relatório com paciente e trabalho de cada OS (imprimir/PDF/WhatsApp)">
+          📄 Relatório
+        </a>
+        {!l.pago_em && (
+          <button
+            className="rounded-md border border-white/15 px-2 py-0.5 text-xs font-semibold text-zinc-200 hover:border-sky-300/60"
+            onClick={() => setDeposito(deposito ? null : { valor: "", data: hoje(), forma: "Pix" })}
+            title="Lançar um depósito parcial (cliente que paga aos poucos)"
+          >
+            + Depósito parcial
+          </button>
+        )}
+        <button
+          className={`rounded-md px-2 py-0.5 text-xs font-semibold ${COR_SIT[s]}`}
+          onClick={() => executar({ acao: "pagar", id: l.id, pago_em: l.pago_em ? null : hoje() }, l.pago_em ? "Voltou para em aberto." : "Recebimento registrado.")}
+          title={l.pago_em ? "Desfazer" : recebido > 0 ? "Marcar o restante como recebido hoje" : "Marcar recebido hoje"}
+        >
+          {s === "pago" ? `Recebido ${dataCurta(l.pago_em)}` : recebido > 0 ? "Receber restante" : s === "vencido" ? "Vencido · receber" : "Receber"}
+        </button>
+        {!l.pago_em && recebido === 0 && (
+          <button
+            className="text-xs text-zinc-500 hover:text-rose-300"
+            title="Cancelar a cobrança (as OS voltam para 'a faturar')"
+            onClick={() => confirm("Cancelar esta cobrança? As OS voltam para a lista a faturar.") && executar({ acao: "excluir", id: l.id }, "Cobrança cancelada.")}
+          >
+            cancelar
+          </button>
+        )}
+      </div>
+
+      {deposito && (
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-sky-300/20 bg-sky-500/5 p-2">
+          <label className="flex flex-col gap-1 text-xs text-zinc-400">
+            Valor depositado ({simboloMoeda(l.moeda)})
+            <input autoFocus className="gc-input !w-32 !py-1.5" inputMode="decimal" placeholder="0,00" value={deposito.valor} onChange={(e) => setDeposito({ ...deposito, valor: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-zinc-400">
+            Data
+            <input type="date" className="gc-input !w-auto !py-1.5 [color-scheme:dark]" value={deposito.data} onChange={(e) => setDeposito({ ...deposito, data: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-zinc-400">
+            Forma
+            <select className="gc-input !w-auto !py-1.5 [color-scheme:dark]" value={deposito.forma} onChange={(e) => setDeposito({ ...deposito, forma: e.target.value })}>
+              {FORMAS_PAGAMENTO.map((f) => <option key={f}>{f}</option>)}
+            </select>
+          </label>
+          <button
+            className="gc-btn gc-btn-principal !py-1.5"
+            disabled={ocupado || num(deposito.valor) <= 0 || !deposito.data}
+            onClick={async () => {
+              const v = num(deposito.valor);
+              const ok = await executar(
+                { acao: "parcial", id: l.id, valor: v, data: deposito.data, forma: deposito.forma },
+                v >= falta - 0.004 ? "Depósito lançado — cobrança quitada." : `Depósito lançado. Falta ${dinheiro(Math.max(0, falta - v), l.moeda)}.`
+              );
+              if (ok) setDeposito(null);
+            }}
+          >
+            Lançar depósito
+          </button>
+          <span className="text-xs text-zinc-500">falta {dinheiro(falta, l.moeda)}</span>
+        </div>
+      )}
+
+      {parciais.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {parciais.map((p, i) => (
+            <span key={i} className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-0.5 text-xs text-zinc-300">
+              {dataCurta(p.data)} · {dinheiro(p.valor, l.moeda)}{p.forma ? ` · ${p.forma}` : ""}
+              {!l.pago_em && (
+                <button
+                  className="ml-1 text-zinc-500 hover:text-rose-300"
+                  title="Apagar este depósito"
+                  onClick={() => confirm("Apagar este depósito?") && executar({ acao: "desfazer_parcial", id: l.id, indice: i }, "Depósito apagado.")}
+                >
+                  ×
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ====================================================================== FISCAL
-function Fiscal({ lancamentos, config, historico, mes, executar, ocupado }: Ctx) {
+function Fiscal({ lancamentos: todos, config, historico, mes, executar, ocupado }: Ctx) {
+  // Simples Nacional: só receitas em Real (dólar e peso ficam de fora; confira com o contador).
+  const lancamentos = todos.filter(emReal);
   const [anexo, setAnexo] = useState(config.anexo);
   const [manual, setManual] = useState(config.aliquota_manual != null ? String(config.aliquota_manual).replace(".", ",") : "");
   const [histMes, setHistMes] = useState(somaMeses(mes, -1));
@@ -1020,6 +1132,7 @@ function EditorLancamento({
         nf_numero: l.nf_numero,
         observacoes: l.observacoes,
         anexo: l.anexo,
+        moeda: moedaValida(l.moeda),
       },
       novo && Number(vezes) > 1 ? { vezes: Number(vezes), modo } : null
     );
@@ -1057,8 +1170,13 @@ function EditorLancamento({
               {cats.map((c) => <option key={c}>{c}</option>)}
             </select>
           </Campo>
-          <Campo rotulo={novo && Number(vezes) > 1 && modo === "parcelas" ? "Valor total (R$) *" : "Valor (R$) *"}>
-            <input className="gc-input" inputMode="decimal" value={l.valorTxt ?? ""} onChange={(e) => setL((x) => ({ ...x, valorTxt: e.target.value }))} placeholder="0,00" />
+          <Campo rotulo={`${novo && Number(vezes) > 1 && modo === "parcelas" ? "Valor total" : "Valor"} (${simboloMoeda(l.moeda)}) *`}>
+            <span className="flex gap-2">
+              <select className="gc-input !w-28 [color-scheme:dark]" value={moedaValida(l.moeda)} onChange={(e) => up({ moeda: e.target.value })} aria-label="Moeda">
+                {MOEDAS.map((m) => <option key={m.codigo} value={m.codigo}>{m.simbolo}</option>)}
+              </select>
+              <input className="gc-input" inputMode="decimal" value={l.valorTxt ?? ""} onChange={(e) => setL((x) => ({ ...x, valorTxt: e.target.value }))} placeholder="0,00" />
+            </span>
           </Campo>
           <Campo rotulo="Competência (mês de referência)">
             <input type="date" className="gc-input [color-scheme:dark]" value={l.competencia ?? ""} onChange={(e) => up({ competencia: e.target.value })} />
@@ -1068,7 +1186,7 @@ function EditorLancamento({
           </Campo>
           {entrada ? (
             <Campo rotulo="Cliente (dentista)">
-              <select className="gc-input [color-scheme:dark]" value={l.dentista_id ?? ""} onChange={(e) => up({ dentista_id: e.target.value || null })}>
+              <select className="gc-input [color-scheme:dark]" value={l.dentista_id ?? ""} onChange={(e) => up({ dentista_id: e.target.value || null, ...(novo ? { moeda: moedaValida(dentistas.find((d) => d.id === e.target.value)?.moeda) } : {}) })}>
                 <option value="">—</option>
                 {dentistas.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
               </select>
