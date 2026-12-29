@@ -22,6 +22,10 @@ export interface Lancamento {
   nf_numero: string | null;
   observacoes: string | null;
   anexo?: string | null;
+  /** BRL (padrão), USD ou CLP. */
+  moeda?: string | null;
+  /** Recebimentos parciais (cliente que deposita aos poucos). */
+  pagamentos?: Pagamento[] | null;
   criado_em: string;
 }
 
@@ -34,6 +38,8 @@ export interface DentistaFin {
   dia_vencimento: number;
   /** Tabela de preço ligada ao dentista (nome), se houver. */
   tabela?: string | null;
+  /** Moeda da tabela do dentista: as cobranças dele saem nela. */
+  moeda?: string | null;
 }
 
 /** OS entregue (para faturar) ou já cobrada. */
@@ -51,6 +57,7 @@ export interface OSFin {
   cobranca_id: string | null;
   /** OS sem custo (refação, garantia, cortesia): entra no fechamento com R$ 0. */
   sem_custo?: boolean;
+  moeda?: string | null;
   /** Valor recalculado pela tabela ATUAL do dentista (só OS ainda não cobradas; null = não deu para calcular tudo). */
   valor_tabela?: number | null;
 }
@@ -120,6 +127,30 @@ export function diaNoMes(mes: string, dia: number) {
 export const dataCurta = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
 export type Situacao = "pago" | "aberto" | "vencido";
+export interface Pagamento {
+  data: string; // AAAA-MM-DD
+  valor: number;
+  forma?: string | null;
+}
+
+/** Quanto já entrou deste lançamento (parciais; ou o valor todo se foi marcado pago de uma vez). */
+export function recebidoDe(l: Lancamento): number {
+  const parc = (l.pagamentos ?? []).reduce((s, p) => s + Number(p.valor || 0), 0);
+  if (l.pago_em) return Math.max(parc, Number(l.valor || 0));
+  return parc;
+}
+
+/** O que ainda falta receber/pagar. */
+export const saldoDe = (l: Lancamento) => (l.pago_em ? 0 : Math.max(0, Math.round((Number(l.valor || 0) - recebidoDe(l)) * 100) / 100));
+
+/** Entradas de caixa de um lançamento em cada data: parciais + o restante no dia em que foi quitado. */
+export function movimentosDe(l: Lancamento): { data: string; valor: number }[] {
+  const parc = (l.pagamentos ?? []).map((p) => ({ data: p.data, valor: Number(p.valor || 0) }));
+  if (!l.pago_em) return parc;
+  const resto = Math.round((Number(l.valor || 0) - parc.reduce((s, p) => s + p.valor, 0)) * 100) / 100;
+  return resto > 0.004 ? [...parc, { data: l.pago_em, valor: resto }] : parc;
+}
+
 export function situacao(l: Lancamento, ref = hoje()): Situacao {
   if (l.pago_em) return "pago";
   if (l.vencimento && l.vencimento < ref) return "vencido";
