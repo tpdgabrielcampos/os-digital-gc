@@ -1,11 +1,12 @@
 "use client";
 
+import { dinheiro } from "@/lib/moeda";
 import { useEffect, useState } from "react";
 import PortalShell, { useDentista } from "@/components/gc/PortalShell";
 import { Botao, I, PageHeader, Panel, StatCard, Vazio } from "@/components/gc/ui";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { STATUS_LABEL, type StatusPedido } from "@/lib/types";
-import { brl, numeroOS, tamanhoLegivel } from "@/lib/gc";
+import { numeroOS, tamanhoLegivel } from "@/lib/gc";
 import { useT } from "@/lib/i18n";
 import { CHAVE_BUSCA, EVENTO_BUSCA, type BuscaAssistente } from "@/components/gc/AssistentePortal";
 
@@ -175,7 +176,7 @@ function MinhasOS() {
                   <div className="mt-3 grid gap-3 rounded-xl bg-white/[0.03] p-4 text-sm sm:grid-cols-3">
                     <p><span className="block text-xs text-zinc-500">{tr("Dentes")}</span>{l.dentes.join(", ") || "—"}</p>
                     <p><span className="block text-xs text-zinc-500">{tr("Data de entrega")}</span>{dataBR(l.prazo_desejado)}</p>
-                    <p><span className="block text-xs text-zinc-500">{tr("Valor estimado")}</span>{l.sem_custo ? tr("Sem custo") : l.valor_estimado != null ? brl(l.valor_estimado) : tr("a confirmar")}</p>
+                    <p><span className="block text-xs text-zinc-500">{tr("Valor estimado")}</span>{l.sem_custo ? tr("Sem custo") : l.valor_estimado != null ? dinheiro(l.valor_estimado, (l as { moeda?: string }).moeda) : tr("a confirmar")}</p>
                     <div className="sm:col-span-3">
                       <span className="block text-xs text-zinc-500">{tr("Arquivos enviados")}</span>
                       {l.pedido_arquivos.length === 0
