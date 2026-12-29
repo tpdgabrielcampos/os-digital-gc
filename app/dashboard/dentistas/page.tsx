@@ -1,8 +1,9 @@
+import { moedaValida, textoPorMoeda, type Moeda } from "@/lib/moeda";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import AdminShell from "@/components/gc/AdminShell";
 import { I, PageHeader, Panel, StatCard, Vazio } from "@/components/gc/ui";
 import EscolhaTabela from "@/components/gc/EscolhaTabela";
-import { brl, dataBR, type Dentista, type TabelaPreco } from "@/lib/gc";
+import { dataBR, type Dentista, type TabelaPreco } from "@/lib/gc";
 
 export const dynamic = "force-dynamic";
 
@@ -10,16 +11,17 @@ export default async function DentistasPage() {
   const [{ data: dentistas }, { data: tabelas }, { data: pedidos }] = await Promise.all([
     supabaseAdmin.from("dentistas").select("*").order("criado_em", { ascending: false }),
     supabaseAdmin.from("tabelas_preco").select("*").order("nome"),
-    supabaseAdmin.from("pedidos").select("dentista_id, valor_estimado, sem_custo").not("dentista_id", "is", null),
+    supabaseAdmin.from("pedidos").select("dentista_id, valor_estimado, sem_custo, moeda").not("dentista_id", "is", null),
   ]);
   const lista = (dentistas ?? []) as Dentista[];
   const tabs = (tabelas ?? []) as TabelaPreco[];
 
-  const resumo = new Map<string, { qtd: number; valor: number }>();
+  const resumo = new Map<string, { qtd: number; valor: Partial<Record<Moeda, number>> }>();
   for (const p of pedidos ?? []) {
-    const r = resumo.get(p.dentista_id) ?? { qtd: 0, valor: 0 };
+    const r = resumo.get(p.dentista_id) ?? { qtd: 0, valor: {} };
     r.qtd += 1;
-    r.valor += p.sem_custo ? 0 : Number(p.valor_estimado ?? 0);
+    const m = moedaValida(p.moeda);
+    r.valor[m] = (r.valor[m] ?? 0) + (p.sem_custo ? 0 : Number(p.valor_estimado ?? 0));
     resumo.set(p.dentista_id, r);
   }
   const semTabela = lista.filter((d) => !d.tabela_id).length;
@@ -56,7 +58,7 @@ export default async function DentistasPage() {
                       {[d.clinica, d.email, d.whatsapp].filter(Boolean).join(" · ")}
                     </p>
                     <p className="text-xs text-zinc-500">
-                      conta criada {dataBR(d.criado_em)} · {r ? `${r.qtd} OS · ${brl(r.valor, 0)}` : "nenhuma OS ainda"}
+                      conta criada {dataBR(d.criado_em)} · {r ? `${r.qtd} OS · ${textoPorMoeda(r.valor, 0)}` : "nenhuma OS ainda"}
                     </p>
                   </div>
                   <EscolhaTabela dentistaId={d.id} tabelaAtual={d.tabela_id} tabelas={tabs.map((t) => ({ id: t.id, nome: t.nome }))} />
