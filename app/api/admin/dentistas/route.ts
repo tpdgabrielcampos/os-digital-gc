@@ -17,3 +17,20 @@ export async function PATCH(req: NextRequest) {
   if (error) return NextResponse.json({ ok: false, erro: error.message }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
+
+// Exclui um cliente (dentista): apaga o cadastro e a conta de login dele.
+// As OS, cobranças e componentes dele continuam no histórico (com o nome gravado na OS).
+export async function DELETE(req: NextRequest) {
+  if (!adminAutorizado(req)) return NextResponse.json({ ok: false, erro: "Não autorizado" }, { status: 401 });
+  const id = req.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ ok: false, erro: "id é obrigatório" }, { status: 400 });
+
+  // A conta de login: apagar ela apaga o cadastro junto (on delete cascade).
+  const { error: erroConta } = await supabaseAdmin.auth.admin.deleteUser(id);
+  if (erroConta && !/not.?found/i.test(erroConta.message)) {
+    return NextResponse.json({ ok: false, erro: `Não consegui apagar a conta: ${erroConta.message}` }, { status: 500 });
+  }
+  const { error } = await supabaseAdmin.from("dentistas").delete().eq("id", id);
+  if (error) return NextResponse.json({ ok: false, erro: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}
