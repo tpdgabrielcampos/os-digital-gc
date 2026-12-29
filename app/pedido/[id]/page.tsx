@@ -1,3 +1,4 @@
+import { dinheiro } from "@/lib/moeda";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
@@ -9,7 +10,7 @@ import BaixarTodos from "@/components/gc/BaixarTodos";
 import BotaoExcluirPedido from "@/components/BotaoExcluirPedido";
 import BotaoSemCusto from "@/components/gc/BotaoSemCusto";
 import { nomeItem } from "@/lib/estoque";
-import { PONTO_STATUS, brl, dataBR, dataHoraBR, numeroOS, tamanhoLegivel, type PedidoArquivo } from "@/lib/gc";
+import { PONTO_STATUS, dataBR, dataHoraBR, numeroOS, tamanhoLegivel, type PedidoArquivo } from "@/lib/gc";
 
 export const dynamic = "force-dynamic";
 
@@ -109,7 +110,7 @@ export default async function PedidoDetalhePage({ params, searchParams }: { para
               <Item rotulo="Data de entrega" valor={dataBR(pedido.prazo_desejado)} />
               <Item
                 rotulo="Valor estimado"
-                valor={pedido.sem_custo ? `Sem custo (R$ 0)${pedido.valor_estimado != null ? ` — valor normal ${brl(pedido.valor_estimado)}` : ""}` : pedido.valor_estimado != null ? brl(pedido.valor_estimado) : "—"}
+                valor={pedido.sem_custo ? `Sem custo (valor zerado)${pedido.valor_estimado != null ? ` — valor normal ${dinheiro(pedido.valor_estimado, (pedido as { moeda?: string }).moeda)}` : ""}` : pedido.valor_estimado != null ? dinheiro(pedido.valor_estimado, (pedido as { moeda?: string }).moeda) : "—"}
               />
             </dl>
             {pedido.observacoes && (
