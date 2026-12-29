@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CATALOGO, SEPARADOR, dentesDoTrabalhoDeArcada, ehTrabalhoDeArcada, todasAsFolhas, unidadeDoServico } from "@/lib/catalogo";
 import { ORDEM_DENTES, agruparMarcacoes } from "@/lib/odontograma";
 import { orcamento } from "@/lib/precos";
-import { brl } from "@/lib/gc";
+import { dinheiro, type Moeda } from "@/lib/moeda";
 import { CONFIG_PADRAO, DICA, PERGUNTAS, pergunta as sortearPergunta, type ConfigVoz, type EstadoVoz, type EtapaVoz, type RespostaVoz } from "@/lib/voz";
 import {
   candidatosDaFala,
@@ -147,12 +147,15 @@ interface Mensagem {
 interface Props {
   token: string;
   precos: Record<string, number>;
+  /** Moeda da tabela do dentista. */
+  moeda?: Moeda;
   inicial: EstadoVoz;
   onAplicar: (estado: EstadoVoz) => void;
   onFechar: () => void;
 }
 
-export default function AssistenteVoz({ token, precos, inicial, onAplicar, onFechar }: Props) {
+export default function AssistenteVoz({ token, precos, moeda = "BRL", inicial, onAplicar, onFechar }: Props) {
+  const brl = (v: number) => dinheiro(v, moeda);
   const [estado, setEstado] = useState<EstadoVoz>(inicial);
   const [etapa, setEtapa] = useState<EtapaVoz>("paciente");
   const [pergunta, setPergunta] = useState<string>(() => sortearPergunta("paciente"));
