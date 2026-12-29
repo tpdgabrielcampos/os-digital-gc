@@ -65,6 +65,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       aguardando_arquivos: !!d.aguardando_arquivos,
       atualizado_pelo_dentista_em: agora,
       ...(typeof d.valor_estimado === "number" && Number.isFinite(d.valor_estimado) ? { valor_estimado: d.valor_estimado } : {}),
+      ...(d.moeda === "BRL" || d.moeda === "USD" || d.moeda === "CLP" ? { moeda: d.moeda } : {}),
     };
   } else if (acao === "pendente") {
     // Logo depois de criar a OS (ex.: algum arquivo não subiu): reabre para completar.
