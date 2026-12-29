@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import FormularioOS from "@/components/gc/FormularioOS";
+import type { Moeda } from "@/lib/moeda";
 import { PageHeader, Panel, Vazio } from "@/components/gc/ui";
 import type { Dentista } from "@/lib/gc";
 
@@ -10,10 +11,12 @@ export default function LancarOS({
   dentistas,
   precosPorTabela,
   nomesTabelas,
+  moedasTabelas,
 }: {
   dentistas: Dentista[];
   precosPorTabela: Record<string, Record<string, number>>;
   nomesTabelas: Record<string, string>;
+  moedasTabelas?: Record<string, Moeda>;
 }) {
   const [escolhido, setEscolhido] = useState<Dentista | null>(null);
   const [rodada, setRodada] = useState(0);
@@ -34,6 +37,7 @@ export default function LancarOS({
         dentista={escolhido}
         nomeTabela={escolhido.tabela_id ? nomesTabelas[escolhido.tabela_id] ?? null : null}
         precosIniciais={escolhido.tabela_id ? precosPorTabela[escolhido.tabela_id] ?? {} : {}}
+        moedaTabela={escolhido.tabela_id ? moedasTabelas?.[escolhido.tabela_id] : undefined}
         onTrocarDentista={() => {
           setEscolhido(null);
           setRodada((r) => r + 1);
