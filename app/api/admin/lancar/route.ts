@@ -11,7 +11,7 @@ import { nomeSeguro } from "@/lib/arquivosOS";
 export const maxDuration = 60;
 
 // Campos que o formulário pode mandar (o resto vem do cadastro do dentista).
-const CAMPOS = ["os_id", "paciente_nome", "tipo_trabalho", "dentes", "material", "cor_restauracao", "prazo_desejado", "plataforma_envio", "observacoes", "valor_estimado", "urgente", "aguardando_arquivos"];
+const CAMPOS = ["os_id", "paciente_nome", "tipo_trabalho", "dentes", "material", "cor_restauracao", "prazo_desejado", "plataforma_envio", "observacoes", "valor_estimado", "moeda", "urgente", "aguardando_arquivos"];
 
 export async function POST(req: NextRequest) {
   if (!adminAutorizado(req)) return NextResponse.json({ ok: false, erro: "Entre de novo no painel." }, { status: 401 });
