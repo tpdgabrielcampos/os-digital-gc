@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { brl, numeroOS } from "@/lib/gc";
+import { numeroOS } from "@/lib/gc";
+import { dinheiro } from "@/lib/moeda";
 import { trabalhosLegiveis } from "@/lib/relatorio";
 import AcoesRelatorio from "@/components/gc/AcoesRelatorio";
 
@@ -29,6 +30,8 @@ export default async function RelatorioFechamento({ params }: { params: { id: st
     trabalhos: trabalhosLegiveis(o.tipo_trabalho, o.dentes),
   }));
   const total = Number(lanc.valor);
+  // Valores na moeda da cobrança (Real, Dólar ou Peso chileno).
+  const brl = (v: number) => dinheiro(v, (lanc as { moeda?: string }).moeda);
   const mensal = lanc.categoria === "Fechamento mensal";
   const comp = String(lanc.competencia ?? "");
   const periodo = mensal && comp ? `${MESES[Number(comp.slice(5, 7)) - 1]} de ${comp.slice(0, 4)}` : null;
