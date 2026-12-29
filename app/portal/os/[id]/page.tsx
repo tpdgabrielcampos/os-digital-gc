@@ -1,11 +1,12 @@
 "use client";
 
+import { dinheiro } from "@/lib/moeda";
 import { useCallback, useEffect, useRef, useState } from "react";
 import PortalShell, { useDentista } from "@/components/gc/PortalShell";
 import { Botao, I, PageHeader, Panel, Vazio } from "@/components/gc/ui";
 import { supabaseBrowser } from "@/lib/supabaseClient";
 import { STATUS_LABEL, type StatusPedido } from "@/lib/types";
-import { MAX_ARQUIVO, brl, dataBR, numeroOS, tamanhoLegivel } from "@/lib/gc";
+import { MAX_ARQUIVO, dataBR, numeroOS, tamanhoLegivel } from "@/lib/gc";
 import { useT } from "@/lib/i18n";
 import { ACEITOS, acaoOS, enviarArquivoOS, mensagemDeErro } from "@/lib/arquivosOS";
 
@@ -296,7 +297,7 @@ function OSDentista({ id }: { id: string }) {
               <div><dt className="text-xs text-zinc-500">{tr("Dentes")}</dt><dd className="text-white">{os.dentes?.join(", ") || "—"}</dd></div>
               <div><dt className="text-xs text-zinc-500">{tr("Cor")}</dt><dd className="text-white">{os.cor_restauracao || "—"}</dd></div>
               <div><dt className="text-xs text-zinc-500">{tr("Data de entrega")}</dt><dd className="text-white">{dataBR(os.prazo_desejado)}</dd></div>
-              <div><dt className="text-xs text-zinc-500">{tr("Valor estimado")}</dt><dd className="text-white">{os.sem_custo ? tr("Sem custo") : os.valor_estimado != null ? brl(os.valor_estimado) : tr("a confirmar")}</dd></div>
+              <div><dt className="text-xs text-zinc-500">{tr("Valor estimado")}</dt><dd className="text-white">{os.sem_custo ? tr("Sem custo") : os.valor_estimado != null ? dinheiro(os.valor_estimado, (os as { moeda?: string }).moeda) : tr("a confirmar")}</dd></div>
               <div><dt className="text-xs text-zinc-500">{tr("Enviada em")}</dt><dd className="text-white">{dataBR(os.created_at)}</dd></div>
             </dl>
             {editavel && (
