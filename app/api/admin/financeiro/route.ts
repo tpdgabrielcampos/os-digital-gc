@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
         nf_status: ["pendente", "emitida", "nao_se_aplica"].includes(l.nf_status) ? l.nf_status : tipo === "saida" ? "nao_se_aplica" : "pendente",
         nf_numero: texto(l.nf_numero, 40),
         observacoes: texto(l.observacoes, 1000),
+        moeda: ["USD", "CLP"].includes(l.moeda) ? l.moeda : "BRL",
         ...(l.anexo !== undefined ? { anexo: texto(l.anexo, 300) } : {}),
       };
 
@@ -106,6 +107,40 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true });
     }
 
+    case "parcial": {
+      // Recebimento parcial: soma ao que já entrou; quitou tudo → marca pago na data do último depósito.
+      if (!b.id) return erro("id obrigatório");
+      const valor = numero(b.valor);
+      const quando = data(b.data);
+      if (!valor || !quando) return erro("Informe o valor e a data do depósito.");
+      const { data: l } = await supabaseAdmin.from("fin_lancamentos").select("valor, pago_em, pagamentos").eq("id", b.id).maybeSingle();
+      if (!l) return erro("Lançamento não encontrado.", 404);
+      if (l.pago_em) return erro("Este lançamento já está quitado.");
+      const pagamentos = [...((l.pagamentos as { data: string; valor: number; forma?: string | null }[] | null) ?? []), { data: quando, valor, forma: texto(b.forma, 40) }];
+      const total = pagamentos.reduce((s, p) => s + Number(p.valor || 0), 0);
+      const quitou = total >= Number(l.valor) - 0.004;
+      const ultima = pagamentos.map((p) => p.data).sort().at(-1) ?? quando;
+      const { error } = await supabaseAdmin
+        .from("fin_lancamentos")
+        .update({ pagamentos, pago_em: quitou ? ultima : null, ...(b.forma ? { forma_pagamento: texto(b.forma, 40) } : {}) })
+        .eq("id", b.id);
+      if (error) return erro(/pagamentos/.test(error.message) ? "Falta preparar o banco para pagamentos parciais." : error.message, 500);
+      return NextResponse.json({ ok: true, quitou });
+    }
+
+    case "desfazer_parcial": {
+      if (!b.id) return erro("id obrigatório");
+      const i = Number(b.indice);
+      const { data: l } = await supabaseAdmin.from("fin_lancamentos").select("valor, pagamentos").eq("id", b.id).maybeSingle();
+      if (!l) return erro("Lançamento não encontrado.", 404);
+      const pagamentos = [...((l.pagamentos as unknown[] | null) ?? [])];
+      if (!(i >= 0 && i < pagamentos.length)) return erro("Pagamento não encontrado.");
+      pagamentos.splice(i, 1);
+      const { error } = await supabaseAdmin.from("fin_lancamentos").update({ pagamentos, pago_em: null }).eq("id", b.id);
+      if (error) return erro(error.message, 500);
+      return NextResponse.json({ ok: true });
+    }
+
     case "nf": {
       if (!b.id) return erro("id obrigatório");
       const st = ["pendente", "emitida", "nao_se_aplica"].includes(b.nf_status) ? b.nf_status : "pendente";
@@ -142,6 +177,7 @@ export async function POST(req: NextRequest) {
           dentista_id: dentistaId,
           nf_status: "pendente",
           observacoes: `OS: ${nums.join(", ")}`,
+          moeda: ["USD", "CLP"].includes(b.moeda) ? b.moeda : "BRL",
         })
         .select("id")
         .single();
