@@ -1,3 +1,4 @@
+import { dinheiro, moedaValida, somaPorMoeda, textoPorMoeda } from "@/lib/moeda";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import AdminShell from "@/components/gc/AdminShell";
@@ -49,7 +50,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
   const [{ data }, { count: nDentistas }] = await Promise.all([
     supabaseAdmin
       .from("pedidos")
-      .select("id, numero, created_at, status_updated_at, paciente_nome, dentista_nome, tipo_trabalho, dentes, status, prazo_desejado, valor_estimado, sem_custo")
+      .select("id, numero, created_at, status_updated_at, paciente_nome, dentista_nome, tipo_trabalho, dentes, status, prazo_desejado, valor_estimado, sem_custo, moeda")
       .order("created_at", { ascending: false }),
     supabaseAdmin.from("dentistas").select("id", { count: "exact", head: true }),
   ]);
@@ -65,8 +66,14 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
   const prazoHoje = abertos.filter((p) => p.prazo_desejado?.slice(0, 10) === hoje).length;
   const atrasados = abertos.filter((p) => p.prazo_desejado && p.prazo_desejado.slice(0, 10) < hoje).length;
 
-  const faturamento = recebidos.reduce((s, p) => s + Number(p.valor_estimado ?? 0), 0);
-  const entregueValor = entregues.reduce((s, p) => s + Number(p.valor_estimado ?? 0), 0);
+  // Totais em Real; OS de tabelas em dólar/peso aparecem à parte.
+  const emReal = (p: P) => (moedaValida((p as { moeda?: string }).moeda) === "BRL" ? Number(p.valor_estimado ?? 0) : 0);
+  const estrangeiro = (lista: P[]) => {
+    const s = somaPorMoeda(lista.filter((p) => moedaValida((p as { moeda?: string }).moeda) !== "BRL"), (p) => Number(p.valor_estimado ?? 0), (p) => (p as { moeda?: string }).moeda);
+    return Object.keys(s).length ? ` · + ${textoPorMoeda(s, 0)}` : "";
+  };
+  const faturamento = recebidos.reduce((s, p) => s + emReal(p), 0);
+  const entregueValor = entregues.reduce((s, p) => s + emReal(p), 0);
   const elementos = entregues.reduce((s, p) => s + (p.dentes?.length ?? 0), 0);
 
   // Últimas 8 semanas (valor das OS recebidas em cada semana).
@@ -79,7 +86,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
     });
     return {
       rotulo: new Date(ini + 864e5).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: FUSO }),
-      valor: lista.reduce((s, p) => s + Number(p.valor_estimado ?? 0), 0),
+      valor: lista.reduce((s, p) => s + emReal(p), 0),
       qtd: lista.length,
     };
   });
@@ -91,7 +98,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
   for (const p of recebidos) {
     const k = p.dentista_nome || "Sem nome";
     const r = porDentista.get(k) ?? { valor: 0, qtd: 0 };
-    r.valor += Number(p.valor_estimado ?? 0);
+    r.valor += emReal(p);
     r.qtd += 1;
     porDentista.set(k, r);
   }
@@ -130,8 +137,8 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard tom="ouro" icone={I.sobe} rotulo="Valor das OS recebidas" valor={brl(faturamento, 0)} detalhe={`${recebidos.length} OS no período`} />
-        <StatCard tom="verde" icone={I.cartao} rotulo="Valor entregue" valor={brl(entregueValor, 0)} detalhe={`${entregues.length} OS entregues`} />
+        <StatCard tom="ouro" icone={I.sobe} rotulo="Valor das OS recebidas" valor={brl(faturamento, 0)} detalhe={`${recebidos.length} OS no período${estrangeiro(recebidos)}`} />
+        <StatCard tom="verde" icone={I.cartao} rotulo="Valor entregue" valor={brl(entregueValor, 0)} detalhe={`${entregues.length} OS entregues${estrangeiro(entregues)}`} />
         <StatCard tom="violeta" icone={I.caixa} rotulo="Elementos produzidos" valor={elementos} detalhe="dentes das OS entregues" />
         <StatCard
           tom="ambar"
@@ -186,7 +193,7 @@ export default async function VisaoGeral({ searchParams }: { searchParams: { p?:
                     <p className="truncate text-sm text-zinc-400">{o.dentista_nome} — {o.tipo_trabalho}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-semibold text-white">{o.semCusto ? "Sem custo" : o.valor_estimado != null ? brl(o.valor_estimado, 0) : "—"}</p>
+                    <p className="font-semibold text-white">{o.semCusto ? "Sem custo" : o.valor_estimado != null ? dinheiro(o.valor_estimado, (o as { moeda?: string }).moeda, 0) : "—"}</p>
                     <p className="text-xs text-zinc-400">{STATUS_LABEL[o.status]} · entrega {dataBR(o.prazo_desejado)}</p>
                   </div>
                 </Link>
